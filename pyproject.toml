@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netbox-meshcore"
+version = "0.0.1"
+description = "Native NetBox source of truth for a MeshCore LoRa mesh — its radio plan, nodes, companion gateway hosts, per-node OpenBao credential refs, and the observed mesh link graph"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "AGPL-3.0-or-later"
+authors = [{ name = "Jameson" }]
+keywords = ["netbox", "netbox-plugin", "meshcore", "lora", "mesh", "meshtastic", "radio"]
+# PEP 639: the SPDX `license` expression above is authoritative; a `License ::`
+# classifier alongside it is rejected by setuptools>=77, so it is intentionally omitted.
+classifiers = [
+    "Framework :: Django",
+    "Programming Language :: Python :: 3",
+]
+# Standalone source of truth: FKs only core NetBox (dcim.Device / virtualization.VirtualMachine).
+# No plugin dependency — no required_plugins, no cross-plugin migration dependency.
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/JamesonRGrieve/netbox-meshcore"
+
+[tool.setuptools.packages.find]
+include = ["netbox_meshcore*"]
+
+[tool.black]
+line-length = 100
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "netbox.settings"
+python_files = ["test_*.py"]
+addopts = "-v"

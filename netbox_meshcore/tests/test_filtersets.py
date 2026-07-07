@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""FilterSet tests against a real DB (no mocks): choice filters, FK-id scoping, region-through-node,
+and search()."""
+from django.test import TestCase
+
+from netbox_meshcore.choices import MeshNodeRoleChoices, MeshRegionChoices
+from netbox_meshcore.filtersets import MeshLinkFilterSet, MeshNetworkFilterSet, MeshNodeFilterSet
+from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode
+
+
+def _network(name, region=MeshRegionChoices.EU_868):
+    return MeshNetwork.objects.create(
+        name=name, region=region, frequency="869.525", bandwidth="250",
+        spreading_factor=11, coding_rate=5,
+    )
+
+
+def _node(net, name, role=MeshNodeRoleChoices.CLIENT):
+    return MeshNode.objects.create(
+        name=name, role=role, public_key=f"pk-{name}", mesh_network=net, tx_power=17
+    )
+
+
+class MeshNetworkFilterSetTest(TestCase):
+    queryset = MeshNetwork.objects.all()
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.eu = _network("eu-net", MeshRegionChoices.EU_868)
+        cls.us = _network("us-net", MeshRegionChoices.US_915)
+
+    def test_region(self):
+        self.assertEqual(
+            MeshNetworkFilterSet({"region": [MeshRegionChoices.US_915]}, self.queryset).qs.count(), 1
+        )
+
+    def test_search(self):
+        self.assertEqual(MeshNetworkFilterSet({"q": "eu-net"}, self.queryset).qs.count(), 1)
+
+
+class MeshNodeFilterSetTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.eu = _network("n-eu", MeshRegionChoices.EU_868)
+        cls.us = _network("n-us", MeshRegionChoices.US_915)
+        cls.c1 = _node(cls.eu, "companion-ish", role=MeshNodeRoleChoices.REPEATER)
+        cls.c2 = _node(cls.eu, "client-a", role=MeshNodeRoleChoices.CLIENT)
+        cls.c3 = _node(cls.us, "client-b", role=MeshNodeRoleChoices.CLIENT)
+
+    def test_role(self):
+        qs = MeshNode.objects.all()
+        self.assertEqual(MeshNodeFilterSet({"role": [MeshNodeRoleChoices.CLIENT]}, qs).qs.count(), 2)
+
+    def test_mesh_network_id_scope(self):
+        qs = MeshNode.objects.all()
+        self.assertEqual(MeshNodeFilterSet({"mesh_network_id": [self.eu.pk]}, qs).qs.count(), 2)
+
+    def test_region_through_network(self):
+        qs = MeshNode.objects.all()
+        self.assertEqual(MeshNodeFilterSet({"region": [MeshRegionChoices.US_915]}, qs).qs.count(), 1)
+
+    def test_public_key_search(self):
+        qs = MeshNode.objects.all()
+        self.assertEqual(MeshNodeFilterSet({"q": "pk-client-b"}, qs).qs.count(), 1)
+
+
+class MeshLinkFilterSetTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.net = _network("l-net")
+        cls.a = _node(cls.net, "la")
+        cls.b = _node(cls.net, "lb")
+        cls.c = _node(cls.net, "lc")
+        MeshLink.objects.create(a=cls.a, b=cls.b, snr="7.50")
+        MeshLink.objects.create(a=cls.a, b=cls.c, snr="3.00")
+
+    def test_a_id_scope(self):
+        qs = MeshLink.objects.all()
+        self.assertEqual(MeshLinkFilterSet({"a_id": [self.a.pk]}, qs).qs.count(), 2)
+
+    def test_b_id_scope(self):
+        qs = MeshLink.objects.all()
+        self.assertEqual(MeshLinkFilterSet({"b_id": [self.c.pk]}, qs).qs.count(), 1)
+
+    def test_search(self):
+        qs = MeshLink.objects.all()
+        self.assertEqual(MeshLinkFilterSet({"q": "lc"}, qs).qs.count(), 1)

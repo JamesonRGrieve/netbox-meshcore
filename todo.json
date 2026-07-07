@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "domain": "netbox.plugins.meshcore",
+  "title": "netbox-meshcore plugin",
+  "description": "Native NetBox SoT for a MeshCore LoRa mesh: the shared radio plan (MeshNetwork), the nodes (MeshNode: companion/repeater/room_server/client, with the reachable host + serial device for a companion gateway and per-node OpenBao credential refs), and the observed link graph (MeshLink). Standalone plugin (FKs only core NetBox; no required_plugins). Baseline scaffold + full plumbing is committed and py_compile-clean; the items below are the deep work owed against a live NetBox. NOTE: a full `manage.py test netbox_meshcore` run against the pinned NetBox 4.6 dev CT is owed — there is no NetBox env on this build host, so only py_compile was run here.",
+  "hierarchy": { "parent": null, "children": [] },
+  "phases": [
+    {
+      "number": 1,
+      "title": "Live-NetBox verification",
+      "exit_criteria": "makemigrations --check --dry-run reports no changes and the full test suite is green on the pinned NetBox 4.6.",
+      "items": [
+        {
+          "number": "1.1",
+          "feature": "Migration parity check",
+          "description": "Run `python manage.py makemigrations netbox_meshcore --check --dry-run` on an ephemeral NetBox 4.6; confirm the hand-authored 0001_initial matches the models (FK targets dcim.device / virtualization.virtualmachine serialize, MeshLink unique (a,b) constraint resolves, the validate_openbao_ref validator serializes on admin_password_ref/guest_password_ref). Migration deps were name-verified against the deployed squashed initials' `replaces` (dcim 0001_initial, extras 0001_initial, virtualization 0001_virtualization).",
+          "sot": "NB",
+          "done": false
+        },
+        {
+          "number": "1.2",
+          "feature": "Full test run",
+          "description": "`python /opt/netbox/app/netbox/manage.py test netbox_meshcore --keepdb -v2` green: models (MeshNetwork str/unique; MeshNode role/unique-public_key, companion requires serial+one host & non-companion forbids host/serial, admin_password_ref rejects inline literal/URL/@ and accepts an OpenBao path; MeshLink unique + self-link rejected + cascade), api (CRUD mixins for all three), filtersets (region/role choice, FK-id scope, region-through-network, search). No NetBox env on this build host — py_compile is the only gate run so far.",
+          "sot": "NB",
+          "done": false
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "title": "Deploy + backfill",
+      "exit_criteria": "Plugin is installed as a wheel on prod + dev NetBox, migrated, granted, and the real MeshCore mesh is represented natively.",
+      "items": [
+        {
+          "number": "2.1",
+          "feature": "Wheel deploy",
+          "description": "Build + `uv pip install --no-deps --reinstall` the wheel into the NetBox venv (prod pct 74234, dev pct 92254), migrate netbox_meshcore, restart once, and scope an ObjectPermission grant so the new models are not 403 (the netbox-system-services deploy pattern).",
+          "sot": "NB",
+          "done": false
+        },
+        {
+          "number": "2.2",
+          "feature": "Backfill the real mesh",
+          "description": "Populate MeshNetwork (region/frequency/bandwidth/SF/CR) + MeshNode for the real MeshCore deployment, wiring each companion gateway to its host_device/host_vm + serial_device + baud and each node's admin/guest credential refs to their OpenBao paths (never secret values). Optionally seed observed MeshLink edges from a poll.",
+          "sot": "NB",
+          "done": false
+        }
+      ]
+    },
+    {
+      "number": 3,
+      "title": "Seeder + provider wiring",
+      "exit_criteria": "An idempotent seeder loads mesh intent into NetBox and tofu-meshcore reads it as SoT.",
+      "items": [
+        {
+          "number": "3.1",
+          "feature": "seed_netbox_meshcore.py",
+          "description": "Idempotent upsert seeder (the netbox-seeder pattern) for MeshNetwork/MeshNode/MeshLink, credential_ref fields pointing at OpenBao paths (never secret values).",
+          "sot": "NB",
+          "done": false
+        },
+        {
+          "number": "3.2",
+          "feature": "tofu-meshcore read path",
+          "description": "Wire tofu-meshcore to read the REST contract: reach each companion gateway via host_device/host_vm + serial_device + baud, then drive the remotely administrable nodes sharing the network's radio plan, authenticating with the password resolved from admin_password_ref at apply time.",
+          "sot": "NB",
+          "done": false
+        }
+      ]
+    }
+  ]
+}

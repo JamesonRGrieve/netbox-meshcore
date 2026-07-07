@@ -1,0 +1,104 @@
+# netbox-meshcore — Agent Operating Guide
+
+Adapted from the sibling `../netbox-database` / `../netbox-federation` plugins (same engineering +
+test discipline), re-targeted to a **MeshCore LoRa mesh**.
+
+`netbox-meshcore` is an **AGPL-3.0** NetBox 4.6 plugin: the **native source of truth for a MeshCore
+mesh** — its shared radio plan (`MeshNetwork`), its nodes (`MeshNode`: companion / repeater /
+room_server / client, plus the reachable host + serial device for a companion gateway), the per-node
+admin/guest credentials (as OpenBao path refs), and the observed link graph (`MeshLink`). It is what
+the `tofu-meshcore` provider reads to reach and drive remote node management. See **DESIGN.md** for
+the full data model and verification owed.
+
+**Standalone SoT — no plugin dependency.** This plugin FKs only core NetBox (`dcim.Device` /
+`virtualization.VirtualMachine`); it declares no `required_plugins`, and its migration depends only
+on core initial migrations.
+
+**Secret policy (load-bearing):** an admin/guest password is **never** a field here.
+`MeshNode.admin_password_ref` / `guest_password_ref` are **OpenBao path references** — a `clean()`
+validator rejects an inline literal (a ref must contain `/`, never `://` or `@`). NetBox holds the
+structure; OpenBao holds the secret.
+
+---
+
+## Key Directives / Rules
+
+### DO, ALWAYS:
+- If functionality won't work without a parameter, make it a **required positional** parameter.
+- Any time you modify a source file, ensure its accompanying test under `netbox_meshcore/tests/`
+  contains **comprehensive tests for the change WITHOUT MOCKS**, so `manage.py test netbox_meshcore`
+  discovers them, and update any `.md` in the same directory that references it.
+- Write concise code (avoid obvious comments; one-liners where possible).
+- Every mesh/radio attribute is a **real typed column** — never a JSON blob or `config_context`.
+- **SPDX header on every source file**: `# SPDX-License-Identifier: AGPL-3.0-or-later`.
+
+### DO NOT, EVER, UNDER ANY CIRCUMSTANCE:
+- Make assumptions, or answer with "is likely", "probably", or "might be".
+- Store an admin/guest password (or any secret value) in a model field. Only OpenBao path references.
+- Add a `required_plugins` dependency or a cross-plugin migration dependency — this plugin is
+  standalone and FKs only core NetBox.
+- Use frame-local or thread-local state instead of passing data via parameters.
+- Skip a failing test; keep a broken path as a fallback; or re-implement a function in a second
+  location to bypass the original. No bandaid fixes.
+- **Mock the database, the ORM, the NetBox API test client, or any integration path.** Tests run
+  against a **real test database** with real `MeshNetwork` / `MeshNode` / core `dcim.Device` /
+  `virtualization.VirtualMachine` rows.
+
+### Python / Django Guidelines:
+- Import children of `datetime`: `from datetime import date` — never `import datetime`.
+- Package-relative imports inside `netbox_meshcore` (`from .models import MeshNode`); core uses the
+  real path (`from dcim.models import Device`).
+- FKs to core models in `models.py` use **string labels** (`"dcim.Device"`,
+  `"virtualization.VirtualMachine"`) — never import them there.
+- Models inherit `netbox.models.NetBoxModel` (custom fields, tags, journaling, GraphQL — free).
+
+---
+
+## Architecture (NetBox 4.6 plugin)
+
+| File | Responsibility |
+|------|----------------|
+| `__init__.py` | `PluginConfig` — name `netbox_meshcore`, `base_url='meshcore'`, min/max 4.6, no `required_plugins` |
+| `choices.py` | `ChoiceSet`s: `MeshRegionChoices` (EU_868/US_915/AU_915/AS_923/IN_865), `MeshNodeRoleChoices` (companion/repeater/room_server/client) |
+| `models.py` | `MeshNetwork`, `MeshNode` (companion host/serial + OpenBao-ref `clean()`), `MeshLink` (unique pair + self-link `clean()`); `validate_openbao_ref` |
+| `migrations/0001_initial.py` | hand-authored (NetBox disables makemigrations in prod); verify with `makemigrations --check --dry-run`; deps: `dcim 0001_initial`, `extras 0001_initial`, `virtualization 0001_virtualization` (each resolved via the deployed squashed initial's `replaces`) |
+| `api/serializers.py`, `api/views.py`, `api/urls.py` | REST (`NetBoxModelViewSet`, `NetBoxRouter`) — routes `mesh-networks` / `mesh-nodes` / `mesh-links`; nests dcim/virtualization serializers |
+| `filtersets.py` | `NetBoxModelFilterSet` per model (explicit `<fk>_id`, `role`/`region`, `search()`) |
+| `tables.py`, `forms.py`, `navigation.py`, `views.py`, `urls.py` | UI (generic NetBox views; `_routes()` helper; PluginMenu group "MeshCore") |
+| `graphql/__init__.py` | placeholder (auto GraphQL via `NetBoxModel`) |
+
+### Model
+- **MeshNetwork**: `name`(uniq)·`region`·`frequency`(MHz)·`bandwidth`(kHz)·`spreading_factor`·
+  `coding_rate`·`description`. The shared radio plan.
+- **MeshNode** (FK `mesh_network` CASCADE, `related_name="nodes"`): `name`·`role`·`public_key`(uniq)·
+  `tx_power`(dBm)·`advert_interval`(s, nullable)·`admin_password_ref`/`guest_password_ref` (OpenBao
+  paths, nullable, `clean()`-validated)·`latitude`/`longitude` (nullable). Companion only:
+  `host_device`("dcim.Device", SET_NULL) XOR `host_vm`("virtualization.VirtualMachine", SET_NULL) +
+  `serial_device` + `baud`. `clean()`: companion requires serial + one host; non-companion forbids
+  all four host/serial fields.
+- **MeshLink** (FK `a`, `b` CASCADE): `snr`·`rssi`·`hops`; unique `(a, b)`; `clean()` bans `a == b`.
+
+---
+
+## Testing (NO MOCKS — real DB, NetBox test framework)
+
+- Tests live in `netbox_meshcore/tests/` (`test_models.py`, `test_api.py`, `test_filtersets.py`).
+  Build real rows via `make_network`/`make_node` (`_network`/`_node`) helpers; API `create_data`
+  rows use non-companion roles so the companion host gate needs no device.
+- `test_models` covers `MeshNetwork` str/unique; `MeshNode` role/color, unique `public_key`,
+  companion-requires-serial+one-host, both-hosts rejected, VM host accepted, non-companion forbids
+  host/serial, and `admin_password_ref` rejecting an inline literal / URL / `@` while accepting an
+  OpenBao path; `MeshLink` unique `(a, b)`, self-link rejection, and cascade on node delete.
+  `test_api` runs the CRUD mixins per model; `test_filtersets` covers `region`/`role` choice
+  filters, FK-id scoping, region-through-network, and `search()`.
+- **Run**: `python /opt/netbox/app/netbox/manage.py test netbox_meshcore --keepdb -v2`.
+- **Verification owed (cannot run offline — no NetBox env in the build host):**
+  `makemigrations netbox_meshcore --check --dry-run` on an ephemeral NetBox, and a full test run.
+  Re-confirm the FK-target serialization (`dcim.device`, `virtualization.virtualmachine`) and the
+  migration `dependencies`. `py_compile` passes on every module today.
+- **Never skip a failing test** — fix the root cause.
+
+---
+
+## Licensing
+- **AGPL-3.0-or-later** (workspace production-IaC standard). SPDX header in every file.
