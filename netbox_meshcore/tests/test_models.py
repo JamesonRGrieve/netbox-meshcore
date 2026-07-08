@@ -6,8 +6,10 @@ non-companion forbidding host/serial, OpenBao-ref validation), and MeshLink (uni
 self-link rejection, cascade on node delete)."""
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models.deletion import ProtectedError
 from django.db.utils import IntegrityError
 from django.test import TestCase
+from tenancy.models import Tenant
 from utilities.testing import create_test_device, create_test_virtualmachine
 
 from netbox_meshcore.choices import (
@@ -176,6 +178,24 @@ class MeshNodeModelTest(TestCase):
         node = make_node(self.net, "cfg-client", role=MeshNodeRoleChoices.CLIENT,
                          repeat=True, loop_detect=MeshLoopDetectChoices.MINIMAL, duty_cycle=50)
         node.clean()  # no raise
+
+    def test_tenant_ownership_round_trip(self):
+        tenant = Tenant.objects.create(name="Michael Clapham", slug="michael-clapham")
+        node = make_node(self.net, "owned", tenant=tenant)
+        node.full_clean()
+        fetched = MeshNode.objects.get(pk=node.pk)
+        self.assertEqual(fetched.tenant, tenant)
+        self.assertIn(node, tenant.meshcore_nodes.all())
+
+    def test_tenant_defaults_null(self):
+        node = make_node(self.net, "unowned")
+        self.assertIsNone(node.tenant)
+
+    def test_tenant_protected_on_delete(self):
+        tenant = Tenant.objects.create(name="Operator", slug="operator")
+        make_node(self.net, "protects", tenant=tenant)
+        with self.assertRaises(ProtectedError), transaction.atomic():
+            tenant.delete()
 
 
 class MeshNodeACLEntryModelTest(TestCase):

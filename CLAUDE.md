@@ -11,8 +11,8 @@ the `tofu-meshcore` provider reads to reach and drive remote node management. Se
 the full data model and verification owed.
 
 **Standalone SoT — no plugin dependency.** This plugin FKs only core NetBox (`dcim.Device` /
-`virtualization.VirtualMachine`); it declares no `required_plugins`, and its migration depends only
-on core initial migrations.
+`virtualization.VirtualMachine` / `tenancy.Tenant`); it declares no `required_plugins`, and its
+migrations depend only on core initial migrations.
 
 **Secret policy (load-bearing):** an admin/guest password is **never** a field here.
 `MeshNode.admin_password_ref` / `guest_password_ref` are **OpenBao path references** — a `clean()`
@@ -63,8 +63,9 @@ structure; OpenBao holds the secret.
 | `models.py` | `MeshNetwork`, `MeshNode` (companion host/serial + OpenBao-ref `clean()` + repeater/room-server declarative config columns), `MeshNodeACLEntry` (per-subject `setperm` grant, unique + self-ref `clean()`), `MeshLink` (unique pair + self-link `clean()`); `validate_openbao_ref` |
 | `migrations/0001_initial.py` | hand-authored (NetBox disables makemigrations in prod); verify with `makemigrations --check --dry-run`; deps: `dcim 0001_initial`, `extras 0001_initial`, `virtualization 0001_virtualization` (each resolved via the deployed squashed initial's `replaces`) |
 | `migrations/0002_meshnode_config_and_acl.py` | hand-authored; adds the 24 repeater/room-server config columns to `MeshNode` + the `MeshNodeACLEntry` model; depends only on `netbox_meshcore 0001_initial` |
-| `api/serializers.py`, `api/views.py`, `api/urls.py` | REST (`NetBoxModelViewSet`, `NetBoxRouter`) — routes `mesh-networks` / `mesh-nodes` / `mesh-node-acl-entries` / `mesh-links`; nests dcim/virtualization serializers |
-| `filtersets.py` | `NetBoxModelFilterSet` per model (explicit `<fk>_id`, `role`/`region`, `search()`) |
+| `migrations/0003_meshnode_tenant.py` | hand-authored; adds `MeshNode.tenant` FK (`tenancy.Tenant`, PROTECT, null/blank); deps: `netbox_meshcore 0002_meshnode_config_and_acl` + `("tenancy", "0001_initial")` (resolved via tenancy's squashed `0001_squashed_0012` `replaces`) |
+| `api/serializers.py`, `api/views.py`, `api/urls.py` | REST (`NetBoxModelViewSet`, `NetBoxRouter`) — routes `mesh-networks` / `mesh-nodes` / `mesh-node-acl-entries` / `mesh-links`; nests dcim/virtualization/tenancy serializers |
+| `filtersets.py` | `NetBoxModelFilterSet` per model (explicit `<fk>_id`, `role`/`region`, `search()`); `MeshNode` also mixes in `tenancy.filtersets.TenancyFilterSet` (`tenant`/`tenant_id`/`tenant_group`/`tenant_group_id`) |
 | `tables.py`, `forms.py`, `navigation.py`, `views.py`, `urls.py` | UI (generic NetBox views; `_routes()` helper; PluginMenu group "MeshCore") |
 | `graphql/__init__.py` | placeholder (auto GraphQL via `NetBoxModel`) |
 
@@ -72,6 +73,8 @@ structure; OpenBao holds the secret.
 - **MeshNetwork**: `name`(uniq)·`region`·`frequency`(MHz)·`bandwidth`(kHz)·`spreading_factor`·
   `coding_rate`·`description`. The shared radio plan.
 - **MeshNode** (FK `mesh_network` CASCADE, `related_name="nodes"`): `name`·`role`·`public_key`(uniq)·
+  `tenant` (native NetBox `tenancy.Tenant`, FK **PROTECT**, `related_name="meshcore_nodes"`, nullable/
+  blank = unowned; the operator/customer owning the node)·
   `tx_power`(dBm)·`advert_interval`(s, nullable)·`admin_password_ref`/`guest_password_ref` (OpenBao
   paths, nullable, `clean()`-validated)·`latitude`/`longitude` (nullable). Companion only:
   `host_device`("dcim.Device", SET_NULL) XOR `host_vm`("virtualization.VirtualMachine", SET_NULL) +
@@ -100,18 +103,20 @@ structure; OpenBao holds the secret.
   companion-requires-serial+one-host, both-hosts rejected, VM host accepted, non-companion forbids
   host/serial, and `admin_password_ref` rejecting an inline literal / URL / `@` while accepting an
   OpenBao path; the new repeater/room-server config columns (round-trip, NULL/"" defaults,
-  not-forbidden-on-client); `MeshNodeACLEntry` str/color, permission choices, unique `(node,
+  not-forbidden-on-client); native `tenant` ownership (round-trip + `related_name`, NULL default,
+  `PROTECT` on tenant delete); `MeshNodeACLEntry` str/color, permission choices, unique `(node,
   subject)`, self-reference rejection, cascade on node delete; `MeshLink` unique `(a, b)`, self-link
   rejection, and cascade on node delete.
   `test_api` runs the CRUD mixins per model (incl. `MeshNodeACLEntry`) plus a `MeshNode` PATCH
-  exercising several new config fields; `test_filtersets` covers `region`/`role`/`loop_detect` choice
-  filters, FK-id scoping, region-through-network, the ACL filterset (`node_id`/`permission`/
-  `subject_public_key`/`search`), and `search()`.
+  exercising several new config fields and a `tenant` create/PATCH asserting the nested tenant in the
+  response; `test_filtersets` covers `region`/`role`/`loop_detect` choice filters, FK-id scoping,
+  region-through-network, `tenant_id`/`tenant`-slug scoping, the ACL filterset (`node_id`/
+  `permission`/`subject_public_key`/`search`), and `search()`.
 - **Run**: `python /opt/netbox/app/netbox/manage.py test netbox_meshcore --keepdb -v2`.
 - **Verification owed (cannot run offline — no NetBox env in the build host):**
   `makemigrations netbox_meshcore --check --dry-run` on an ephemeral NetBox, and a full test run.
-  Re-confirm the FK-target serialization (`dcim.device`, `virtualization.virtualmachine`) and the
-  migration `dependencies`. `py_compile` passes on every module today.
+  Re-confirm the FK-target serialization (`dcim.device`, `virtualization.virtualmachine`,
+  `tenancy.tenant`) and the migration `dependencies`. `py_compile` passes on every module today.
 - **Never skip a failing test** — fix the root cause.
 
 ---

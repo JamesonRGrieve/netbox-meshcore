@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import django_tables2 as tables
 from netbox.tables import NetBoxTable, columns
+from tenancy.tables import TenantColumn
 
 from .models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
@@ -21,16 +22,18 @@ class MeshNodeTable(NetBoxTable):
     name = tables.Column(linkify=True)
     role = columns.ChoiceFieldColumn()
     mesh_network = tables.Column(linkify=True)
+    tenant = TenantColumn()
     host_device = tables.Column(linkify=True)
     host_vm = tables.Column(linkify=True)
     tags = columns.TagColumn(url_name="plugins:netbox_meshcore:meshnode_list")
 
     class Meta(NetBoxTable.Meta):
         model = MeshNode
-        fields = ("pk", "id", "name", "role", "public_key", "mesh_network", "tx_power",
+        fields = ("pk", "id", "name", "role", "public_key", "mesh_network", "tenant", "tx_power",
                   "advert_interval", "latitude", "longitude", "host_device", "host_vm",
                   "serial_device", "baud", "tags", "created", "last_updated")
-        default_columns = ("name", "role", "mesh_network", "public_key", "host_device", "host_vm")
+        default_columns = ("name", "role", "mesh_network", "tenant", "public_key", "host_device",
+                           "host_vm")
 
 
 class MeshNodeACLEntryTable(NetBoxTable):

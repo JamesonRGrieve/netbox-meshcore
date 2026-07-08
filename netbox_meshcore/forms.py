@@ -2,6 +2,7 @@
 from dcim.models import Device
 from django import forms
 from netbox.forms import NetBoxModelFilterSetForm, NetBoxModelForm
+from tenancy.forms import TenancyFilterForm, TenancyForm
 from utilities.forms.fields import DynamicModelChoiceField, DynamicModelMultipleChoiceField, TagFilterField
 from utilities.forms.rendering import FieldSet
 from virtualization.models import VirtualMachine
@@ -31,13 +32,14 @@ class MeshNetworkForm(NetBoxModelForm):
                   "description", "tags"]
 
 
-class MeshNodeForm(NetBoxModelForm):
+class MeshNodeForm(TenancyForm, NetBoxModelForm):
     mesh_network = DynamicModelChoiceField(queryset=MeshNetwork.objects.all())
     host_device = DynamicModelChoiceField(queryset=Device.objects.all(), required=False)
     host_vm = DynamicModelChoiceField(queryset=VirtualMachine.objects.all(), required=False)
 
     fieldsets = (
         FieldSet("name", "role", "public_key", "mesh_network", name="Node"),
+        FieldSet("tenant_group", "tenant", name="Tenancy"),
         FieldSet("tx_power", "advert_interval", "latitude", "longitude", name="Radio / position"),
         FieldSet("host_device", "host_vm", "serial_device", "baud", name="Companion gateway host"),
         FieldSet("admin_password_ref", "guest_password_ref", name="Credentials (OpenBao refs)"),
@@ -46,9 +48,9 @@ class MeshNodeForm(NetBoxModelForm):
 
     class Meta:
         model = MeshNode
-        fields = ["name", "role", "public_key", "mesh_network", "tx_power", "advert_interval",
-                  "admin_password_ref", "guest_password_ref", "latitude", "longitude",
-                  "host_device", "host_vm", "serial_device", "baud",
+        fields = ["name", "role", "public_key", "mesh_network", "tenant", "tx_power",
+                  "advert_interval", "admin_password_ref", "guest_password_ref", "latitude",
+                  "longitude", "host_device", "host_vm", "serial_device", "baud",
                   *_MESHNODE_CONFIG_FIELDS, "tags"]
 
 
@@ -79,7 +81,7 @@ class MeshNetworkFilterForm(NetBoxModelFilterSetForm):
     tag = TagFilterField(MeshNetwork)
 
 
-class MeshNodeFilterForm(NetBoxModelFilterSetForm):
+class MeshNodeFilterForm(TenancyFilterForm, NetBoxModelFilterSetForm):
     model = MeshNode
     role = forms.MultipleChoiceField(choices=MeshNodeRoleChoices, required=False)
     region = forms.MultipleChoiceField(choices=MeshRegionChoices, required=False)

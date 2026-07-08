@@ -40,7 +40,10 @@ depends only on core initial migrations.
   `spreading_factor`, `coding_rate`. Every node on the mesh agrees on it. `MeshNode.mesh_network`
   FKs it `CASCADE` (`related_name="nodes"`) — deleting a network removes its nodes.
 - **MeshNode** is one radio. `public_key` is the node identity (unique across the mesh). `role` is
-  one of companion / repeater / room_server / client. A **companion** gateway is the only role that
+  one of companion / repeater / room_server / client. `tenant` is the optional owning
+  `tenancy.Tenant` (native NetBox tenancy) — the operator or customer a node belongs to (e.g. a
+  customer like "Michael Clapham"); FK is `PROTECT` (a tenant that still owns nodes cannot be
+  deleted) and nullable/blank (unowned). A **companion** gateway is the only role that
   records where it physically attaches: `host_device` (`dcim.Device`) **XOR** `host_vm`
   (`virtualization.VirtualMachine`) — the reachable machine — plus `serial_device` (e.g.
   `/dev/ttyUSB0`) and `baud`. `clean()` requires `serial_device` + exactly one host when

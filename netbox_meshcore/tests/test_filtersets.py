@@ -2,6 +2,7 @@
 """FilterSet tests against a real DB (no mocks): choice filters, FK-id scoping, region-through-node,
 and search()."""
 from django.test import TestCase
+from tenancy.models import Tenant
 
 from netbox_meshcore.choices import (
     MeshACLPermChoices,
@@ -53,9 +54,13 @@ class MeshNodeFilterSetTest(TestCase):
     def setUpTestData(cls):
         cls.eu = _network("n-eu", MeshRegionChoices.EU_868)
         cls.us = _network("n-us", MeshRegionChoices.US_915)
+        cls.operator = Tenant.objects.create(name="Operator", slug="operator")
+        cls.customer = Tenant.objects.create(name="Michael Clapham", slug="michael-clapham")
         cls.c1 = _node(cls.eu, "companion-ish", role=MeshNodeRoleChoices.REPEATER)
         cls.c2 = _node(cls.eu, "client-a", role=MeshNodeRoleChoices.CLIENT)
         cls.c3 = _node(cls.us, "client-b", role=MeshNodeRoleChoices.CLIENT)
+        MeshNode.objects.filter(pk=cls.c1.pk).update(tenant=cls.operator)
+        MeshNode.objects.filter(pk__in=[cls.c2.pk, cls.c3.pk]).update(tenant=cls.customer)
 
     def test_role(self):
         qs = MeshNode.objects.all()
@@ -79,6 +84,14 @@ class MeshNodeFilterSetTest(TestCase):
         self.assertEqual(
             MeshNodeFilterSet({"loop_detect": [MeshLoopDetectChoices.STRICT]}, qs).qs.count(), 1
         )
+
+    def test_tenant_id_scope(self):
+        qs = MeshNode.objects.all()
+        self.assertEqual(MeshNodeFilterSet({"tenant_id": [self.customer.pk]}, qs).qs.count(), 2)
+
+    def test_tenant_slug_filter(self):
+        qs = MeshNode.objects.all()
+        self.assertEqual(MeshNodeFilterSet({"tenant": [self.operator.slug]}, qs).qs.count(), 1)
 
 
 class MeshNodeACLEntryFilterSetTest(TestCase):

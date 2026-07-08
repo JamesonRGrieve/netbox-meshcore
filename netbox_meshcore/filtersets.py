@@ -2,6 +2,7 @@
 import django_filters
 from django.db.models import Q
 from netbox.filtersets import NetBoxModelFilterSet
+from tenancy.filtersets import TenancyFilterSet
 
 from .choices import (
     MeshACLPermChoices,
@@ -27,7 +28,7 @@ class MeshNetworkFilterSet(NetBoxModelFilterSet):
         return queryset.filter(Q(name__icontains=value) | Q(description__icontains=value))
 
 
-class MeshNodeFilterSet(NetBoxModelFilterSet):
+class MeshNodeFilterSet(TenancyFilterSet, NetBoxModelFilterSet):
     role = django_filters.MultipleChoiceFilter(choices=MeshNodeRoleChoices)
     mesh_network_id = django_filters.ModelMultipleChoiceFilter(
         field_name="mesh_network", queryset=MeshNetwork.objects.all(), label="Mesh network (ID)"

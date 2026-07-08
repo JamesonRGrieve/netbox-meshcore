@@ -96,6 +96,11 @@ class MeshNode(NetBoxModel):
     mesh_network = models.ForeignKey(
         MeshNetwork, on_delete=models.CASCADE, related_name="nodes"
     )
+    tenant = models.ForeignKey(
+        to="tenancy.Tenant", on_delete=models.PROTECT, related_name="meshcore_nodes",
+        blank=True, null=True,
+        help_text="Owning tenant — the operator or customer this node belongs to.",
+    )
     tx_power = models.IntegerField(help_text="Transmit power in dBm.")
     advert_interval = models.PositiveIntegerField(
         null=True, blank=True, help_text="Advertisement broadcast interval in seconds (blank = off/default)."

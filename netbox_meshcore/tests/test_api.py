@@ -4,6 +4,7 @@
 Composes the explicit CRUD mixins (no GraphQL type shipped yet). MeshNode create rows use
 non-companion roles so the companion host/serial gate does not require a device; MeshLink needs a
 distinct (a, b) pair per row (the pair is unique)."""
+from tenancy.models import Tenant
 from utilities.testing import APIViewTestCases
 
 from netbox_meshcore.choices import MeshACLPermChoices, MeshNodeRoleChoices, MeshRegionChoices
@@ -57,10 +58,12 @@ class MeshNodeAPITest(_CRUD):
     @classmethod
     def setUpTestData(cls):
         net = _network("node-net")
+        cls.tenant = Tenant.objects.create(name="Michael Clapham", slug="michael-clapham")
         for i in range(3):
             _node(net, f"exist-{i}")
         cls.create_data = [
-            {"name": "k1", "role": "client", "public_key": "pk-k1", "mesh_network": net.pk, "tx_power": 17},
+            {"name": "k1", "role": "client", "public_key": "pk-k1", "mesh_network": net.pk, "tx_power": 17,
+             "tenant": cls.tenant.pk},
             {"name": "k2", "role": "repeater", "public_key": "pk-k2", "mesh_network": net.pk, "tx_power": 20,
              "repeat": True, "loop_detect": "strict", "duty_cycle": 10, "flood_max": 32,
              "tx_delay": "12.50", "owner_info": "operator", "gps_enabled": True, "home_region": "home"},
@@ -68,6 +71,19 @@ class MeshNodeAPITest(_CRUD):
              "admin_password_ref": "meshcore/node/k3/admin", "path_hash_mode": 2, "multi_acks": True,
              "adc_multiplier": "6.1234", "gps_advert_policy": "prefs"},
         ]
+
+    def test_tenant_create_patch_and_nested_response(self):
+        net = MeshNetwork.objects.get(name="node-net")
+        node = _node(net, "tenant-me", role=MeshNodeRoleChoices.CLIENT)
+        self.add_permissions("netbox_meshcore.view_meshnode", "netbox_meshcore.change_meshnode")
+        url = self._get_detail_url(node)
+        response = self.client.patch(url, {"tenant": self.tenant.pk}, format="json", **self.header)
+        self.assertHttpStatus(response, 200)
+        node.refresh_from_db()
+        self.assertEqual(node.tenant, self.tenant)
+        # tenant is a nested brief serializer in the response body
+        self.assertEqual(response.data["tenant"]["id"], self.tenant.pk)
+        self.assertEqual(response.data["tenant"]["slug"], self.tenant.slug)
 
     def test_patch_new_config_fields(self):
         node = _node(MeshNetwork.objects.get(name="node-net"), "patch-me",
