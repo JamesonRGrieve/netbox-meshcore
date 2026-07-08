@@ -59,10 +59,11 @@ structure; OpenBao holds the secret.
 | File | Responsibility |
 |------|----------------|
 | `__init__.py` | `PluginConfig` — name `netbox_meshcore`, `base_url='meshcore'`, min/max 4.6, no `required_plugins` |
-| `choices.py` | `ChoiceSet`s: `MeshRegionChoices` (EU_868/US_915/AU_915/AS_923/IN_865), `MeshNodeRoleChoices` (companion/repeater/room_server/client) |
-| `models.py` | `MeshNetwork`, `MeshNode` (companion host/serial + OpenBao-ref `clean()`), `MeshLink` (unique pair + self-link `clean()`); `validate_openbao_ref` |
+| `choices.py` | `ChoiceSet`s: `MeshRegionChoices` (EU_868/US_915/AU_915/AS_923/IN_865), `MeshNodeRoleChoices` (companion/repeater/room_server/client), `MeshLoopDetectChoices` (off/minimal/moderate/strict), `MeshGpsAdvertChoices` (none/share/prefs), `MeshACLPermChoices` (guest/read_only/read_write/admin — string token; CLI `setperm <pubkey> <0-3>` maps to numeric) |
+| `models.py` | `MeshNetwork`, `MeshNode` (companion host/serial + OpenBao-ref `clean()` + repeater/room-server declarative config columns), `MeshNodeACLEntry` (per-subject `setperm` grant, unique + self-ref `clean()`), `MeshLink` (unique pair + self-link `clean()`); `validate_openbao_ref` |
 | `migrations/0001_initial.py` | hand-authored (NetBox disables makemigrations in prod); verify with `makemigrations --check --dry-run`; deps: `dcim 0001_initial`, `extras 0001_initial`, `virtualization 0001_virtualization` (each resolved via the deployed squashed initial's `replaces`) |
-| `api/serializers.py`, `api/views.py`, `api/urls.py` | REST (`NetBoxModelViewSet`, `NetBoxRouter`) — routes `mesh-networks` / `mesh-nodes` / `mesh-links`; nests dcim/virtualization serializers |
+| `migrations/0002_meshnode_config_and_acl.py` | hand-authored; adds the 24 repeater/room-server config columns to `MeshNode` + the `MeshNodeACLEntry` model; depends only on `netbox_meshcore 0001_initial` |
+| `api/serializers.py`, `api/views.py`, `api/urls.py` | REST (`NetBoxModelViewSet`, `NetBoxRouter`) — routes `mesh-networks` / `mesh-nodes` / `mesh-node-acl-entries` / `mesh-links`; nests dcim/virtualization serializers |
 | `filtersets.py` | `NetBoxModelFilterSet` per model (explicit `<fk>_id`, `role`/`region`, `search()`) |
 | `tables.py`, `forms.py`, `navigation.py`, `views.py`, `urls.py` | UI (generic NetBox views; `_routes()` helper; PluginMenu group "MeshCore") |
 | `graphql/__init__.py` | placeholder (auto GraphQL via `NetBoxModel`) |
@@ -75,7 +76,17 @@ structure; OpenBao holds the secret.
   paths, nullable, `clean()`-validated)·`latitude`/`longitude` (nullable). Companion only:
   `host_device`("dcim.Device", SET_NULL) XOR `host_vm`("virtualization.VirtualMachine", SET_NULL) +
   `serial_device` + `baud`. `clean()`: companion requires serial + one host; non-companion forbids
-  all four host/serial fields.
+  all four host/serial fields. **Repeater/room-server declarative config** (all nullable/blank =
+  UNMANAGED → inherit firmware default; each maps to a MeshCore CLI verb realized by tofu-meshcore;
+  `clean()` does NOT hard-forbid on other roles): `owner_info`·`repeat`·`flood_advert_interval`(3-168h)·
+  `allow_read_only`·`rx_boosted_gain`·`path_hash_mode`(0-2)·`loop_detect`(choices)·`tx_delay`·
+  `direct_tx_delay`·`rx_delay` (Decimal 6,2)·`duty_cycle`(1-100)·`airtime_factor`(0-9)·
+  `interference_threshold`·`agc_reset_interval`·`multi_acks`·`flood_max`·`flood_max_unscoped`·
+  `flood_max_advert` (0-64)·`adc_multiplier`(Decimal 8,4)·`power_saving`·`gps_enabled`·
+  `gps_advert_policy`(choices)·`home_region`·`default_region`.
+- **MeshNodeACLEntry** (FK `node` CASCADE, `related_name="acl_entries"`): `subject_public_key`·
+  `permission`(`MeshACLPermChoices`); one row = one `setperm <pubkey> <0-3>` grant. Unique
+  `(node, subject_public_key)`; `clean()` rejects `subject_public_key == node.public_key`.
 - **MeshLink** (FK `a`, `b` CASCADE): `snr`·`rssi`·`hops`; unique `(a, b)`; `clean()` bans `a == b`.
 
 ---
@@ -88,9 +99,14 @@ structure; OpenBao holds the secret.
 - `test_models` covers `MeshNetwork` str/unique; `MeshNode` role/color, unique `public_key`,
   companion-requires-serial+one-host, both-hosts rejected, VM host accepted, non-companion forbids
   host/serial, and `admin_password_ref` rejecting an inline literal / URL / `@` while accepting an
-  OpenBao path; `MeshLink` unique `(a, b)`, self-link rejection, and cascade on node delete.
-  `test_api` runs the CRUD mixins per model; `test_filtersets` covers `region`/`role` choice
-  filters, FK-id scoping, region-through-network, and `search()`.
+  OpenBao path; the new repeater/room-server config columns (round-trip, NULL/"" defaults,
+  not-forbidden-on-client); `MeshNodeACLEntry` str/color, permission choices, unique `(node,
+  subject)`, self-reference rejection, cascade on node delete; `MeshLink` unique `(a, b)`, self-link
+  rejection, and cascade on node delete.
+  `test_api` runs the CRUD mixins per model (incl. `MeshNodeACLEntry`) plus a `MeshNode` PATCH
+  exercising several new config fields; `test_filtersets` covers `region`/`role`/`loop_detect` choice
+  filters, FK-id scoping, region-through-network, the ACL filterset (`node_id`/`permission`/
+  `subject_public_key`/`search`), and `search()`.
 - **Run**: `python /opt/netbox/app/netbox/manage.py test netbox_meshcore --keepdb -v2`.
 - **Verification owed (cannot run offline — no NetBox env in the build host):**
   `makemigrations netbox_meshcore --check --dry-run` on an ephemeral NetBox, and a full test run.

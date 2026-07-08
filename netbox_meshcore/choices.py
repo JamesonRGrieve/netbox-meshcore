@@ -38,3 +38,50 @@ class MeshNodeRoleChoices(ChoiceSet):
         (ROOM_SERVER, "Room Server", "purple"),
         (CLIENT, "Client", "gray"),
     ]
+
+
+class MeshLoopDetectChoices(ChoiceSet):
+    """Routing loop-detection aggressiveness on a repeater / room-server.
+    CLI: ``set loop.detect <off|minimal|moderate|strict>``."""
+
+    OFF = "off"
+    MINIMAL = "minimal"
+    MODERATE = "moderate"
+    STRICT = "strict"
+    CHOICES = [
+        (OFF, "Off", "gray"),
+        (MINIMAL, "Minimal", "blue"),
+        (MODERATE, "Moderate", "orange"),
+        (STRICT, "Strict", "red"),
+    ]
+
+
+class MeshGpsAdvertChoices(ChoiceSet):
+    """GPS location advertisement policy on a node. CLI: ``gps advert <none|share|prefs>`` —
+    ``none`` never advertises position, ``share`` always shares it, ``prefs`` follows node prefs."""
+
+    NONE = "none"
+    SHARE = "share"
+    PREFS = "prefs"
+    CHOICES = [
+        (NONE, "None", "gray"),
+        (SHARE, "Share", "green"),
+        (PREFS, "Prefs", "blue"),
+    ]
+
+
+class MeshACLPermChoices(ChoiceSet):
+    """Permission level a subject public key holds on a target node's ACL. We store the STRING token;
+    the repeater CLI ``setperm <pubkey> <0-3>`` uses the numeric equivalent — Guest=0, Read-only=1,
+    Read-write=2, Admin=3 — which ``tofu-meshcore`` maps the token to at apply time."""
+
+    GUEST = "guest"
+    READ_ONLY = "read_only"
+    READ_WRITE = "read_write"
+    ADMIN = "admin"
+    CHOICES = [
+        (GUEST, "Guest", "gray"),
+        (READ_ONLY, "Read-only", "blue"),
+        (READ_WRITE, "Read-write", "green"),
+        (ADMIN, "Admin", "red"),
+    ]

@@ -2,8 +2,13 @@
 from netbox.api.viewsets import NetBoxModelViewSet
 
 from .. import filtersets
-from ..models import MeshLink, MeshNetwork, MeshNode
-from .serializers import MeshLinkSerializer, MeshNetworkSerializer, MeshNodeSerializer
+from ..models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
+from .serializers import (
+    MeshLinkSerializer,
+    MeshNetworkSerializer,
+    MeshNodeACLEntrySerializer,
+    MeshNodeSerializer,
+)
 
 
 class MeshNetworkViewSet(NetBoxModelViewSet):
@@ -16,6 +21,12 @@ class MeshNodeViewSet(NetBoxModelViewSet):
     queryset = MeshNode.objects.prefetch_related("mesh_network", "host_device", "host_vm", "tags")
     serializer_class = MeshNodeSerializer
     filterset_class = filtersets.MeshNodeFilterSet
+
+
+class MeshNodeACLEntryViewSet(NetBoxModelViewSet):
+    queryset = MeshNodeACLEntry.objects.prefetch_related("node", "tags")
+    serializer_class = MeshNodeACLEntrySerializer
+    filterset_class = filtersets.MeshNodeACLEntryFilterSet
 
 
 class MeshLinkViewSet(NetBoxModelViewSet):

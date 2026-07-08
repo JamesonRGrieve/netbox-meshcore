@@ -54,6 +54,31 @@ class MeshNodeBulkDeleteView(generic.BulkDeleteView):
     table = tables.MeshNodeTable
 
 
+class MeshNodeACLEntryView(generic.ObjectView):
+    queryset = models.MeshNodeACLEntry.objects.all()
+
+
+class MeshNodeACLEntryListView(generic.ObjectListView):
+    queryset = models.MeshNodeACLEntry.objects.all()
+    table = tables.MeshNodeACLEntryTable
+    filterset = filtersets.MeshNodeACLEntryFilterSet
+    filterset_form = forms.MeshNodeACLEntryFilterForm
+
+
+class MeshNodeACLEntryEditView(generic.ObjectEditView):
+    queryset = models.MeshNodeACLEntry.objects.all()
+    form = forms.MeshNodeACLEntryForm
+
+
+class MeshNodeACLEntryDeleteView(generic.ObjectDeleteView):
+    queryset = models.MeshNodeACLEntry.objects.all()
+
+
+class MeshNodeACLEntryBulkDeleteView(generic.BulkDeleteView):
+    queryset = models.MeshNodeACLEntry.objects.all()
+    table = tables.MeshNodeACLEntryTable
+
+
 class MeshLinkView(generic.ObjectView):
     queryset = models.MeshLink.objects.all()
 

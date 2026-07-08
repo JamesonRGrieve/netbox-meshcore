@@ -6,8 +6,8 @@ non-companion roles so the companion host/serial gate does not require a device;
 distinct (a, b) pair per row (the pair is unique)."""
 from utilities.testing import APIViewTestCases
 
-from netbox_meshcore.choices import MeshNodeRoleChoices, MeshRegionChoices
-from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode
+from netbox_meshcore.choices import MeshACLPermChoices, MeshNodeRoleChoices, MeshRegionChoices
+from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
 
 class _CRUD(
@@ -61,9 +61,49 @@ class MeshNodeAPITest(_CRUD):
             _node(net, f"exist-{i}")
         cls.create_data = [
             {"name": "k1", "role": "client", "public_key": "pk-k1", "mesh_network": net.pk, "tx_power": 17},
-            {"name": "k2", "role": "repeater", "public_key": "pk-k2", "mesh_network": net.pk, "tx_power": 20},
+            {"name": "k2", "role": "repeater", "public_key": "pk-k2", "mesh_network": net.pk, "tx_power": 20,
+             "repeat": True, "loop_detect": "strict", "duty_cycle": 10, "flood_max": 32,
+             "tx_delay": "12.50", "owner_info": "operator", "gps_enabled": True, "home_region": "home"},
             {"name": "k3", "role": "room_server", "public_key": "pk-k3", "mesh_network": net.pk, "tx_power": 14,
-             "admin_password_ref": "meshcore/node/k3/admin"},
+             "admin_password_ref": "meshcore/node/k3/admin", "path_hash_mode": 2, "multi_acks": True,
+             "adc_multiplier": "6.1234", "gps_advert_policy": "prefs"},
+        ]
+
+    def test_patch_new_config_fields(self):
+        node = _node(MeshNetwork.objects.get(name="node-net"), "patch-me",
+                     role=MeshNodeRoleChoices.REPEATER)
+        self.add_permissions("netbox_meshcore.change_meshnode")
+        url = self._get_detail_url(node)
+        payload = {"repeat": True, "loop_detect": "moderate", "flood_advert_interval": 24,
+                   "allow_read_only": False, "rx_boosted_gain": True, "duty_cycle": 25}
+        response = self.client.patch(url, payload, format="json", **self.header)
+        self.assertHttpStatus(response, 200)
+        node.refresh_from_db()
+        self.assertTrue(node.repeat)
+        self.assertEqual(node.loop_detect, "moderate")
+        self.assertEqual(node.flood_advert_interval, 24)
+        self.assertFalse(node.allow_read_only)
+        self.assertTrue(node.rx_boosted_gain)
+        self.assertEqual(node.duty_cycle, 25)
+
+
+class MeshNodeACLEntryAPITest(_CRUD):
+    model = MeshNodeACLEntry
+    brief_fields = ["display", "id", "node", "permission", "subject_public_key", "url"]
+    bulk_update_data = {"permission": MeshACLPermChoices.ADMIN}
+
+    @classmethod
+    def setUpTestData(cls):
+        net = _network("acl-net")
+        node = _node(net, "acl-node", role=MeshNodeRoleChoices.REPEATER)
+        for i in range(3):
+            MeshNodeACLEntry.objects.create(
+                node=node, subject_public_key=f"exist-{i}", permission=MeshACLPermChoices.READ_ONLY
+            )
+        cls.create_data = [
+            {"node": node.pk, "subject_public_key": "new-0", "permission": "guest"},
+            {"node": node.pk, "subject_public_key": "new-1", "permission": "read_write"},
+            {"node": node.pk, "subject_public_key": "new-2", "permission": "admin"},
         ]
 
 

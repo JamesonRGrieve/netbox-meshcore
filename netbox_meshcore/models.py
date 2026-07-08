@@ -15,11 +15,18 @@ SECRET POLICY: an admin/guest password is NEVER a field here. ``MeshNode.admin_p
 (a ref must contain ``/`` and never ``://`` or ``@``). The secret value stays in OpenBao.
 """
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 from netbox.models import NetBoxModel
 
-from .choices import MeshNodeRoleChoices, MeshRegionChoices
+from .choices import (
+    MeshACLPermChoices,
+    MeshGpsAdvertChoices,
+    MeshLoopDetectChoices,
+    MeshNodeRoleChoices,
+    MeshRegionChoices,
+)
 
 # A MeshNode credential field holds an OpenBao KV PATH, never a value or URL. These tokens flag an
 # inline literal (a URL scheme, or a user@host / value@ token) that must never be stored here.
@@ -125,6 +132,95 @@ class MeshNode(NetBoxModel):
     baud = models.PositiveIntegerField(
         null=True, blank=True, help_text="Companion only: serial baud rate (e.g. 115200)."
     )
+    # --- Repeater / room-server config. Every field is nullable/blank; NULL/"" = UNMANAGED (inherit
+    # the firmware default). Meaningful for role in {repeater, room_server} (a companion can carry
+    # some too); clean() does NOT hard-forbid them on other roles. Each maps to a MeshCore CLI verb
+    # the tofu-meshcore provider realizes from the diff.
+    owner_info = models.CharField(
+        max_length=255, blank=True, help_text="Free-text owner/contact info — CLI: set owner.info <text>."
+    )
+    repeat = models.BooleanField(
+        null=True, blank=True, help_text="Retransmit flood packets (act as a repeater) — CLI: set repeat <on|off>."
+    )
+    flood_advert_interval = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(3), MaxValueValidator(168)],
+        help_text="Flood advertisement interval in hours (3-168) — CLI: set flood.advert.interval <h>.",
+    )
+    allow_read_only = models.BooleanField(
+        null=True, blank=True, help_text="Allow read-only (guest) access — CLI: set allow.read.only <on|off>."
+    )
+    rx_boosted_gain = models.BooleanField(
+        null=True, blank=True, help_text="Enable receiver boosted gain (LNA) — CLI: set radio.rxgain <on|off>."
+    )
+    path_hash_mode = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MaxValueValidator(2)],
+        help_text="Path hashing mode (0-2) — CLI: set path.hash.mode <0-2>.",
+    )
+    loop_detect = models.CharField(
+        max_length=16, choices=MeshLoopDetectChoices, null=True, blank=True,
+        help_text="Routing loop-detection aggressiveness — CLI: set loop.detect <off|minimal|moderate|strict>.",
+    )
+    tx_delay = models.DecimalField(
+        max_digits=6, decimal_places=2, null=True, blank=True,
+        help_text="Transmit delay in ms — CLI: set txdelay <v>.",
+    )
+    direct_tx_delay = models.DecimalField(
+        max_digits=6, decimal_places=2, null=True, blank=True,
+        help_text="Direct (unicast) transmit delay in ms — CLI: set direct.txdelay <v>.",
+    )
+    rx_delay = models.DecimalField(
+        max_digits=6, decimal_places=2, null=True, blank=True,
+        help_text="Receive delay in ms — CLI: set rxdelay <v>.",
+    )
+    duty_cycle = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(100)],
+        help_text="Airtime duty-cycle cap in percent (1-100) — CLI: set dutycycle <1-100>.",
+    )
+    airtime_factor = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MaxValueValidator(9)],
+        help_text="Airtime budget factor (0-9) — CLI: set af <0-9>.",
+    )
+    interference_threshold = models.IntegerField(
+        null=True, blank=True, help_text="Interference (CAD/RSSI) threshold — CLI: set int.thresh <v>."
+    )
+    agc_reset_interval = models.IntegerField(
+        null=True, blank=True, help_text="AGC reset interval — CLI: set agc.reset.interval <v>."
+    )
+    multi_acks = models.BooleanField(
+        null=True, blank=True, help_text="Emit multiple acknowledgements — CLI: set multi.acks <0|1>."
+    )
+    flood_max = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MaxValueValidator(64)],
+        help_text="Max flood hop count (0-64) — CLI: set flood.max <0-64>.",
+    )
+    flood_max_unscoped = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MaxValueValidator(64)],
+        help_text="Max unscoped flood hop count (0-64) — CLI: set flood.max.unscoped <0-64>.",
+    )
+    flood_max_advert = models.PositiveSmallIntegerField(
+        null=True, blank=True, validators=[MaxValueValidator(64)],
+        help_text="Max advert flood hop count (0-64) — CLI: set flood.max.advert <0-64>.",
+    )
+    adc_multiplier = models.DecimalField(
+        max_digits=8, decimal_places=4, null=True, blank=True,
+        help_text="Battery ADC voltage multiplier — CLI: set adc.multiplier <v>.",
+    )
+    power_saving = models.BooleanField(
+        null=True, blank=True, help_text="Enable power-saving mode — CLI: powersaving <on|off>."
+    )
+    gps_enabled = models.BooleanField(
+        null=True, blank=True, help_text="Enable the GPS module — CLI: gps <on|off>."
+    )
+    gps_advert_policy = models.CharField(
+        max_length=16, choices=MeshGpsAdvertChoices, null=True, blank=True,
+        help_text="GPS location advertisement policy — CLI: gps advert <none|share|prefs>.",
+    )
+    home_region = models.CharField(
+        max_length=64, blank=True, help_text="Home region name — CLI: region home <name>."
+    )
+    default_region = models.CharField(
+        max_length=64, blank=True, help_text="Default region name (blank = null) — CLI: region default <name|null>.",
+    )
 
     class Meta:
         ordering = ["mesh_network", "name"]
@@ -200,3 +296,47 @@ class MeshLink(NetBoxModel):
         super().clean()
         if self.a_id and self.b_id and self.a_id == self.b_id:
             raise ValidationError("A mesh link cannot connect a node to itself.")
+
+
+class MeshNodeACLEntry(NetBoxModel):
+    """One access-control entry on a node's ACL: a subject public key granted a permission level.
+    Realized by the repeater CLI ``setperm <subject_public_key> <0-3>``. The ``(node, subject)`` pair
+    is unique, and :meth:`clean` rejects granting a permission to the node's own ``public_key``."""
+
+    node = models.ForeignKey(
+        MeshNode, on_delete=models.CASCADE, related_name="acl_entries"
+    )
+    subject_public_key = models.CharField(
+        max_length=128, help_text="Public key of the subject this permission is granted to."
+    )
+    permission = models.CharField(
+        max_length=16, choices=MeshACLPermChoices,
+        help_text="Permission level — CLI: setperm <pubkey> <0-3> (guest/read_only/read_write/admin).",
+    )
+
+    class Meta:
+        ordering = ["node", "subject_public_key"]
+        verbose_name = "Mesh Node ACL Entry"
+        verbose_name_plural = "Mesh Node ACL Entries"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["node", "subject_public_key"],
+                name="netbox_meshcore_meshnodeaclentry_unique_node_subject",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.node.name}: {self.subject_public_key} ({self.permission})"
+
+    def get_absolute_url(self):
+        return reverse("plugins:netbox_meshcore:meshnodeaclentry", args=[self.pk])
+
+    def get_permission_color(self):
+        return MeshACLPermChoices.colors.get(self.permission)
+
+    def clean(self):
+        super().clean()
+        if self.node_id and self.subject_public_key and self.subject_public_key == self.node.public_key:
+            raise ValidationError(
+                {"subject_public_key": "An ACL entry cannot grant a permission to the node's own public key."}
+            )

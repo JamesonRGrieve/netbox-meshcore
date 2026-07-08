@@ -6,8 +6,17 @@ from utilities.forms.fields import DynamicModelChoiceField, DynamicModelMultiple
 from utilities.forms.rendering import FieldSet
 from virtualization.models import VirtualMachine
 
-from .choices import MeshNodeRoleChoices, MeshRegionChoices
-from .models import MeshLink, MeshNetwork, MeshNode
+from .choices import MeshACLPermChoices, MeshNodeRoleChoices, MeshRegionChoices
+from .models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
+
+# The repeater / room-server declarative config fields (all nullable/blank = unmanaged → inherit).
+_MESHNODE_CONFIG_FIELDS = [
+    "owner_info", "repeat", "flood_advert_interval", "allow_read_only", "rx_boosted_gain",
+    "path_hash_mode", "loop_detect", "tx_delay", "direct_tx_delay", "rx_delay", "duty_cycle",
+    "airtime_factor", "interference_threshold", "agc_reset_interval", "multi_acks", "flood_max",
+    "flood_max_unscoped", "flood_max_advert", "adc_multiplier", "power_saving", "gps_enabled",
+    "gps_advert_policy", "home_region", "default_region",
+]
 
 
 class MeshNetworkForm(NetBoxModelForm):
@@ -32,13 +41,25 @@ class MeshNodeForm(NetBoxModelForm):
         FieldSet("tx_power", "advert_interval", "latitude", "longitude", name="Radio / position"),
         FieldSet("host_device", "host_vm", "serial_device", "baud", name="Companion gateway host"),
         FieldSet("admin_password_ref", "guest_password_ref", name="Credentials (OpenBao refs)"),
+        FieldSet(*_MESHNODE_CONFIG_FIELDS, name="Repeater / room-server config"),
     )
 
     class Meta:
         model = MeshNode
         fields = ["name", "role", "public_key", "mesh_network", "tx_power", "advert_interval",
                   "admin_password_ref", "guest_password_ref", "latitude", "longitude",
-                  "host_device", "host_vm", "serial_device", "baud", "tags"]
+                  "host_device", "host_vm", "serial_device", "baud",
+                  *_MESHNODE_CONFIG_FIELDS, "tags"]
+
+
+class MeshNodeACLEntryForm(NetBoxModelForm):
+    node = DynamicModelChoiceField(queryset=MeshNode.objects.all())
+
+    fieldsets = (FieldSet("node", "subject_public_key", "permission", name="ACL entry"),)
+
+    class Meta:
+        model = MeshNodeACLEntry
+        fields = ["node", "subject_public_key", "permission", "tags"]
 
 
 class MeshLinkForm(NetBoxModelForm):
@@ -66,6 +87,15 @@ class MeshNodeFilterForm(NetBoxModelFilterSetForm):
         queryset=MeshNetwork.objects.all(), required=False, label="Mesh network"
     )
     tag = TagFilterField(MeshNode)
+
+
+class MeshNodeACLEntryFilterForm(NetBoxModelFilterSetForm):
+    model = MeshNodeACLEntry
+    node_id = DynamicModelMultipleChoiceField(
+        queryset=MeshNode.objects.all(), required=False, label="Node"
+    )
+    permission = forms.MultipleChoiceField(choices=MeshACLPermChoices, required=False)
+    tag = TagFilterField(MeshNodeACLEntry)
 
 
 class MeshLinkFilterForm(NetBoxModelFilterSetForm):

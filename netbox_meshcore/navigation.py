@@ -16,6 +16,7 @@ menu = PluginMenu(
     label="MeshCore",
     groups=(
         ("Mesh", (_item("meshnetwork", "Mesh Networks"), _item("meshnode", "Mesh Nodes"))),
+        ("Access control", (_item("meshnodeaclentry", "Node ACL Entries"),)),
         ("Topology", (_item("meshlink", "Mesh Links"),)),
     ),
     icon_class="mdi mdi-access-point-network",

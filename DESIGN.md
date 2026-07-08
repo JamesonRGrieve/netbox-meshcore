@@ -47,6 +47,22 @@ depends only on core initial migrations.
   `role=companion`, and forbids all of `host_device`/`host_vm`/`serial_device`/`baud` otherwise.
   Both host FKs are `SET_NULL` so retiring the host machine's NetBox record does not cascade away
   the node SoT. `host` is a convenience property returning the device or the VM.
+  - **Repeater / room-server declarative config** (24 columns). Each maps 1:1 to a MeshCore repeater
+    CLI verb (`set owner.info`, `set repeat`, `set flood.advert.interval`, `set allow.read.only`,
+    `set radio.rxgain`, `set path.hash.mode`, `set loop.detect`, `set txdelay`/`direct.txdelay`/
+    `rxdelay`, `set dutycycle`, `set af`, `set int.thresh`, `set agc.reset.interval`, `set multi.acks`,
+    `set flood.max`/`.unscoped`/`.advert`, `set adc.multiplier`, `powersaving`, `gps`, `gps advert`,
+    `region home`/`region default`). **Every field is nullable/blank; NULL/"" = UNMANAGED** (inherit
+    the firmware default). These are meaningful for `role ∈ {repeater, room_server}` (a companion may
+    carry some too); `clean()` does **not** hard-forbid them on other roles — only the companion
+    host/serial gate is enforced. `tofu-meshcore` diffs each `get <x>` reply against the column and
+    emits the `set` only when managed and drifted.
+- **MeshNodeACLEntry** is one access-control grant on a node's ACL: `subject_public_key` +
+  `permission` (`MeshACLPermChoices`: guest / read_only / read_write / admin — the stored **string
+  token**; the CLI `setperm <pubkey> <0-3>` uses the numeric 0-3 that tofu-meshcore maps the token
+  to). FK `node` `CASCADE` (`related_name="acl_entries"`). `UniqueConstraint(node,
+  subject_public_key)` keeps one grant per subject, and `clean()` rejects granting a permission to
+  the node's own `public_key`.
 - **MeshLink** is an observed edge in the mesh graph: `a`/`b` FK `MeshNode` (both `CASCADE`),
   `snr` (dB), `rssi` (dBm), `hops`. `UniqueConstraint(a, b)` keeps one row per ordered pair, and
   `clean()` rejects a self-link (`a == b`).

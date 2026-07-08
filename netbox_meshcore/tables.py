@@ -2,7 +2,7 @@
 import django_tables2 as tables
 from netbox.tables import NetBoxTable, columns
 
-from .models import MeshLink, MeshNetwork, MeshNode
+from .models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
 
 class MeshNetworkTable(NetBoxTable):
@@ -31,6 +31,19 @@ class MeshNodeTable(NetBoxTable):
                   "advert_interval", "latitude", "longitude", "host_device", "host_vm",
                   "serial_device", "baud", "tags", "created", "last_updated")
         default_columns = ("name", "role", "mesh_network", "public_key", "host_device", "host_vm")
+
+
+class MeshNodeACLEntryTable(NetBoxTable):
+    node = tables.Column(linkify=True)
+    subject_public_key = tables.Column(linkify=True)
+    permission = columns.ChoiceFieldColumn()
+    tags = columns.TagColumn(url_name="plugins:netbox_meshcore:meshnodeaclentry_list")
+
+    class Meta(NetBoxTable.Meta):
+        model = MeshNodeACLEntry
+        fields = ("pk", "id", "node", "subject_public_key", "permission", "tags", "created",
+                  "last_updated")
+        default_columns = ("node", "subject_public_key", "permission")
 
 
 class MeshLinkTable(NetBoxTable):

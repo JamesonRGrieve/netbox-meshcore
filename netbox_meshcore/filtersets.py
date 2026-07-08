@@ -3,8 +3,13 @@ import django_filters
 from django.db.models import Q
 from netbox.filtersets import NetBoxModelFilterSet
 
-from .choices import MeshNodeRoleChoices, MeshRegionChoices
-from .models import MeshLink, MeshNetwork, MeshNode
+from .choices import (
+    MeshACLPermChoices,
+    MeshLoopDetectChoices,
+    MeshNodeRoleChoices,
+    MeshRegionChoices,
+)
+from .models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
 # Explicit FK filters: django-filter does NOT derive `<fk>_id` from a bare FK in Meta.fields, so a
 # `?mesh_network_id=` would be silently ignored. NetBox convention is `<fk>_id` (by PK) + `<fk>`
@@ -34,15 +39,34 @@ class MeshNodeFilterSet(NetBoxModelFilterSet):
     region = django_filters.MultipleChoiceFilter(
         field_name="mesh_network__region", choices=MeshRegionChoices, label="Region"
     )
+    loop_detect = django_filters.MultipleChoiceFilter(choices=MeshLoopDetectChoices)
 
     class Meta:
         model = MeshNode
-        fields = ["id", "name", "public_key", "tx_power", "advert_interval", "serial_device", "baud"]
+        fields = ["id", "name", "public_key", "tx_power", "advert_interval", "serial_device", "baud",
+                  "repeat", "allow_read_only", "rx_boosted_gain", "path_hash_mode", "duty_cycle",
+                  "power_saving", "gps_enabled", "home_region"]
 
     def search(self, queryset, name, value):
         return queryset.filter(
             Q(name__icontains=value) | Q(public_key__icontains=value)
             | Q(serial_device__icontains=value) | Q(mesh_network__name__icontains=value)
+        )
+
+
+class MeshNodeACLEntryFilterSet(NetBoxModelFilterSet):
+    node_id = django_filters.ModelMultipleChoiceFilter(
+        field_name="node", queryset=MeshNode.objects.all(), label="Node (ID)"
+    )
+    permission = django_filters.MultipleChoiceFilter(choices=MeshACLPermChoices)
+
+    class Meta:
+        model = MeshNodeACLEntry
+        fields = ["id", "subject_public_key"]
+
+    def search(self, queryset, name, value):
+        return queryset.filter(
+            Q(subject_public_key__icontains=value) | Q(node__name__icontains=value)
         )
 
 

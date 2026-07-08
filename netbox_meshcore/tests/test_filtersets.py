@@ -3,9 +3,19 @@
 and search()."""
 from django.test import TestCase
 
-from netbox_meshcore.choices import MeshNodeRoleChoices, MeshRegionChoices
-from netbox_meshcore.filtersets import MeshLinkFilterSet, MeshNetworkFilterSet, MeshNodeFilterSet
-from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode
+from netbox_meshcore.choices import (
+    MeshACLPermChoices,
+    MeshLoopDetectChoices,
+    MeshNodeRoleChoices,
+    MeshRegionChoices,
+)
+from netbox_meshcore.filtersets import (
+    MeshLinkFilterSet,
+    MeshNetworkFilterSet,
+    MeshNodeACLEntryFilterSet,
+    MeshNodeFilterSet,
+)
+from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
 
 def _network(name, region=MeshRegionChoices.EU_868):
@@ -62,6 +72,47 @@ class MeshNodeFilterSetTest(TestCase):
     def test_public_key_search(self):
         qs = MeshNode.objects.all()
         self.assertEqual(MeshNodeFilterSet({"q": "pk-client-b"}, qs).qs.count(), 1)
+
+    def test_loop_detect_filter(self):
+        MeshNode.objects.filter(pk=self.c1.pk).update(loop_detect=MeshLoopDetectChoices.STRICT)
+        qs = MeshNode.objects.all()
+        self.assertEqual(
+            MeshNodeFilterSet({"loop_detect": [MeshLoopDetectChoices.STRICT]}, qs).qs.count(), 1
+        )
+
+
+class MeshNodeACLEntryFilterSetTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.net = _network("acl-net")
+        cls.n1 = _node(cls.net, "acl-n1", role=MeshNodeRoleChoices.REPEATER)
+        cls.n2 = _node(cls.net, "acl-n2", role=MeshNodeRoleChoices.REPEATER)
+        MeshNodeACLEntry.objects.create(node=cls.n1, subject_public_key="alpha-key",
+                                        permission=MeshACLPermChoices.ADMIN)
+        MeshNodeACLEntry.objects.create(node=cls.n1, subject_public_key="beta-key",
+                                        permission=MeshACLPermChoices.READ_ONLY)
+        MeshNodeACLEntry.objects.create(node=cls.n2, subject_public_key="gamma-key",
+                                        permission=MeshACLPermChoices.READ_ONLY)
+
+    def test_node_id_scope(self):
+        qs = MeshNodeACLEntry.objects.all()
+        self.assertEqual(MeshNodeACLEntryFilterSet({"node_id": [self.n1.pk]}, qs).qs.count(), 2)
+
+    def test_permission_filter(self):
+        qs = MeshNodeACLEntry.objects.all()
+        self.assertEqual(
+            MeshNodeACLEntryFilterSet({"permission": [MeshACLPermChoices.READ_ONLY]}, qs).qs.count(), 2
+        )
+
+    def test_subject_public_key_filter(self):
+        qs = MeshNodeACLEntry.objects.all()
+        self.assertEqual(
+            MeshNodeACLEntryFilterSet({"subject_public_key": ["alpha-key"]}, qs).qs.count(), 1
+        )
+
+    def test_search(self):
+        qs = MeshNodeACLEntry.objects.all()
+        self.assertEqual(MeshNodeACLEntryFilterSet({"q": "gamma"}, qs).qs.count(), 1)
 
 
 class MeshLinkFilterSetTest(TestCase):
