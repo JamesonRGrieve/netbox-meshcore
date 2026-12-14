@@ -4,6 +4,8 @@
 Composes the explicit CRUD mixins (no GraphQL type shipped yet). MeshNode create rows use
 non-companion roles so the companion host/serial gate does not require a device; MeshLink needs a
 distinct (a, b) pair per row (the pair is unique)."""
+import unittest
+
 from tenancy.models import Tenant
 from utilities.testing import APIViewTestCases
 
@@ -18,7 +20,16 @@ class _CRUD(
     APIViewTestCases.UpdateObjectViewTestCase,
     APIViewTestCases.DeleteObjectViewTestCase,
 ):
-    pass
+    # Plugin API views register under the `plugins-api:<app_label>-api` namespace; without this
+    # override the test base reverses `<app_label>-api:…` (no `plugins-api` prefix) and every test
+    # fails with NoReverseMatch. See utilities/testing/api.py.
+    view_namespace = "plugins-api:netbox_meshcore"
+
+    @classmethod
+    def setUpClass(cls):
+        if cls is _CRUD:
+            raise unittest.SkipTest("abstract API test base")
+        super().setUpClass()
 
 
 def _network(name, region=MeshRegionChoices.EU_868):
