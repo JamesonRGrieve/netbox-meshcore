@@ -2,9 +2,10 @@
 from netbox.views import generic
 
 from . import filtersets, forms, models, tables
+from .detail import GenericDetailView
 
 
-class MeshNetworkView(generic.ObjectView):
+class MeshNetworkView(GenericDetailView):
     queryset = models.MeshNetwork.objects.all()
 
 
@@ -29,7 +30,7 @@ class MeshNetworkBulkDeleteView(generic.BulkDeleteView):
     table = tables.MeshNetworkTable
 
 
-class MeshNodeView(generic.ObjectView):
+class MeshNodeView(GenericDetailView):
     queryset = models.MeshNode.objects.all()
 
 
@@ -54,7 +55,7 @@ class MeshNodeBulkDeleteView(generic.BulkDeleteView):
     table = tables.MeshNodeTable
 
 
-class MeshNodeACLEntryView(generic.ObjectView):
+class MeshNodeACLEntryView(GenericDetailView):
     queryset = models.MeshNodeACLEntry.objects.all()
 
 
@@ -79,7 +80,7 @@ class MeshNodeACLEntryBulkDeleteView(generic.BulkDeleteView):
     table = tables.MeshNodeACLEntryTable
 
 
-class MeshLinkView(generic.ObjectView):
+class MeshLinkView(GenericDetailView):
     queryset = models.MeshLink.objects.all()
 
 
