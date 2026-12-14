@@ -5,6 +5,7 @@ Composes the explicit CRUD mixins (no GraphQL type shipped yet). MeshNode create
 non-companion roles so the companion host/serial gate does not require a device; MeshLink needs a
 distinct (a, b) pair per row (the pair is unique)."""
 import unittest
+from decimal import Decimal
 
 from tenancy.models import Tenant
 from utilities.testing import APIViewTestCases
@@ -55,9 +56,9 @@ class MeshNetworkAPITest(_CRUD):
         for i in range(3):
             _network(f"exist-{i}")
         cls.create_data = [
-            {"name": "eu", "region": "EU_868", "frequency": "869.525", "bandwidth": "250", "spreading_factor": 11, "coding_rate": 5},
-            {"name": "us", "region": "US_915", "frequency": "906.875", "bandwidth": "500", "spreading_factor": 10, "coding_rate": 6},
-            {"name": "au", "region": "AU_915", "frequency": "915.000", "bandwidth": "125", "spreading_factor": 12, "coding_rate": 8},
+            {"name": "eu", "region": "EU_868", "frequency": Decimal("869.525"), "bandwidth": Decimal("250"), "spreading_factor": 11, "coding_rate": 5},
+            {"name": "us", "region": "US_915", "frequency": Decimal("906.875"), "bandwidth": Decimal("500"), "spreading_factor": 10, "coding_rate": 6},
+            {"name": "au", "region": "AU_915", "frequency": Decimal("915.000"), "bandwidth": Decimal("125"), "spreading_factor": 12, "coding_rate": 8},
         ]
 
 
@@ -77,10 +78,10 @@ class MeshNodeAPITest(_CRUD):
              "tenant": cls.tenant.pk},
             {"name": "k2", "role": "repeater", "public_key": "pk-k2", "mesh_network": net.pk, "tx_power": 20,
              "repeat": True, "loop_detect": "strict", "duty_cycle": 10, "flood_max": 32,
-             "tx_delay": "12.50", "owner_info": "operator", "gps_enabled": True, "home_region": "home"},
+             "tx_delay": Decimal("12.50"), "owner_info": "operator", "gps_enabled": True, "home_region": "home"},
             {"name": "k3", "role": "room_server", "public_key": "pk-k3", "mesh_network": net.pk, "tx_power": 14,
              "admin_password_ref": "meshcore/node/k3/admin", "path_hash_mode": 2, "multi_acks": True,
-             "adc_multiplier": "6.1234", "gps_advert_policy": "prefs"},
+             "adc_multiplier": Decimal("6.1234"), "gps_advert_policy": "prefs"},
         ]
 
     def test_tenant_create_patch_and_nested_response(self):
@@ -151,7 +152,7 @@ class MeshLinkAPITest(_CRUD):
         ])
         news = [_node(net, f"n{i}") for i in range(6)]
         cls.create_data = [
-            {"a": news[0].pk, "b": news[1].pk, "snr": "5.25", "rssi": -100, "hops": 2},
+            {"a": news[0].pk, "b": news[1].pk, "snr": Decimal("5.25"), "rssi": -100, "hops": 2},
             {"a": news[2].pk, "b": news[3].pk, "hops": 1},
-            {"a": news[4].pk, "b": news[5].pk, "snr": "1.00"},
+            {"a": news[4].pk, "b": news[5].pk, "snr": Decimal("1.00")},
         ]
