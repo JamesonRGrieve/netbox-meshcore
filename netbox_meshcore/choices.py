@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Choice sets for the MeshCore models. Region values match the MeshCore/LoRaWAN regional band
 tokens; node-role values match the MeshCore firmware role names verbatim."""
+
 from utilities.choices import ChoiceSet
 
 

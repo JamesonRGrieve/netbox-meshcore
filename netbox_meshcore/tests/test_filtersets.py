@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """FilterSet tests against a real DB (no mocks): choice filters, FK-id scoping, region-through-node,
 and search()."""
+
 from django.test import TestCase
 from tenancy.models import Tenant
 
@@ -21,15 +22,17 @@ from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLE
 
 def _network(name, region=MeshRegionChoices.EU_868):
     return MeshNetwork.objects.create(
-        name=name, region=region, frequency="869.525", bandwidth="250",
-        spreading_factor=11, coding_rate=5,
+        name=name,
+        region=region,
+        frequency="869.525",
+        bandwidth="250",
+        spreading_factor=11,
+        coding_rate=5,
     )
 
 
 def _node(net, name, role=MeshNodeRoleChoices.CLIENT):
-    return MeshNode.objects.create(
-        name=name, role=role, public_key=f"pk-{name}", mesh_network=net, tx_power=17
-    )
+    return MeshNode.objects.create(name=name, role=role, public_key=f"pk-{name}", mesh_network=net, tx_power=17)
 
 
 class MeshNetworkFilterSetTest(TestCase):
@@ -41,9 +44,7 @@ class MeshNetworkFilterSetTest(TestCase):
         cls.us = _network("us-net", MeshRegionChoices.US_915)
 
     def test_region(self):
-        self.assertEqual(
-            MeshNetworkFilterSet({"region": [MeshRegionChoices.US_915]}, self.queryset).qs.count(), 1
-        )
+        self.assertEqual(MeshNetworkFilterSet({"region": [MeshRegionChoices.US_915]}, self.queryset).qs.count(), 1)
 
     def test_search(self):
         self.assertEqual(MeshNetworkFilterSet({"q": "eu-net"}, self.queryset).qs.count(), 1)
@@ -81,9 +82,7 @@ class MeshNodeFilterSetTest(TestCase):
     def test_loop_detect_filter(self):
         MeshNode.objects.filter(pk=self.c1.pk).update(loop_detect=MeshLoopDetectChoices.STRICT)
         qs = MeshNode.objects.all()
-        self.assertEqual(
-            MeshNodeFilterSet({"loop_detect": [MeshLoopDetectChoices.STRICT]}, qs).qs.count(), 1
-        )
+        self.assertEqual(MeshNodeFilterSet({"loop_detect": [MeshLoopDetectChoices.STRICT]}, qs).qs.count(), 1)
 
     def test_tenant_id_scope(self):
         qs = MeshNode.objects.all()
@@ -100,12 +99,15 @@ class MeshNodeACLEntryFilterSetTest(TestCase):
         cls.net = _network("acl-net")
         cls.n1 = _node(cls.net, "acl-n1", role=MeshNodeRoleChoices.REPEATER)
         cls.n2 = _node(cls.net, "acl-n2", role=MeshNodeRoleChoices.REPEATER)
-        MeshNodeACLEntry.objects.create(node=cls.n1, subject_public_key="alpha-key",
-                                        permission=MeshACLPermChoices.ADMIN)
-        MeshNodeACLEntry.objects.create(node=cls.n1, subject_public_key="beta-key",
-                                        permission=MeshACLPermChoices.READ_ONLY)
-        MeshNodeACLEntry.objects.create(node=cls.n2, subject_public_key="gamma-key",
-                                        permission=MeshACLPermChoices.READ_ONLY)
+        MeshNodeACLEntry.objects.create(
+            node=cls.n1, subject_public_key="alpha-key", permission=MeshACLPermChoices.ADMIN
+        )
+        MeshNodeACLEntry.objects.create(
+            node=cls.n1, subject_public_key="beta-key", permission=MeshACLPermChoices.READ_ONLY
+        )
+        MeshNodeACLEntry.objects.create(
+            node=cls.n2, subject_public_key="gamma-key", permission=MeshACLPermChoices.READ_ONLY
+        )
 
     def test_node_id_scope(self):
         qs = MeshNodeACLEntry.objects.all()
@@ -113,15 +115,11 @@ class MeshNodeACLEntryFilterSetTest(TestCase):
 
     def test_permission_filter(self):
         qs = MeshNodeACLEntry.objects.all()
-        self.assertEqual(
-            MeshNodeACLEntryFilterSet({"permission": [MeshACLPermChoices.READ_ONLY]}, qs).qs.count(), 2
-        )
+        self.assertEqual(MeshNodeACLEntryFilterSet({"permission": [MeshACLPermChoices.READ_ONLY]}, qs).qs.count(), 2)
 
     def test_subject_public_key_filter(self):
         qs = MeshNodeACLEntry.objects.all()
-        self.assertEqual(
-            MeshNodeACLEntryFilterSet({"subject_public_key": ["alpha-key"]}, qs).qs.count(), 1
-        )
+        self.assertEqual(MeshNodeACLEntryFilterSet({"subject_public_key": ["alpha-key"]}, qs).qs.count(), 1)
 
     def test_search(self):
         qs = MeshNodeACLEntry.objects.all()

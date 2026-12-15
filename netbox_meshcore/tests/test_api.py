@@ -4,6 +4,7 @@
 Composes the explicit CRUD mixins (no GraphQL type shipped yet). MeshNode create rows use
 non-companion roles so the companion host/serial gate does not require a device; MeshLink needs a
 distinct (a, b) pair per row (the pair is unique)."""
+
 import unittest
 from decimal import Decimal
 
@@ -35,15 +36,17 @@ class _CRUD(
 
 def _network(name, region=MeshRegionChoices.EU_868):
     return MeshNetwork.objects.create(
-        name=name, region=region, frequency="869.525", bandwidth="250",
-        spreading_factor=11, coding_rate=5,
+        name=name,
+        region=region,
+        frequency="869.525",
+        bandwidth="250",
+        spreading_factor=11,
+        coding_rate=5,
     )
 
 
 def _node(net, name, role=MeshNodeRoleChoices.CLIENT):
-    return MeshNode.objects.create(
-        name=name, role=role, public_key=f"pk-{name}", mesh_network=net, tx_power=17
-    )
+    return MeshNode.objects.create(name=name, role=role, public_key=f"pk-{name}", mesh_network=net, tx_power=17)
 
 
 class MeshNetworkAPITest(_CRUD):
@@ -56,9 +59,30 @@ class MeshNetworkAPITest(_CRUD):
         for i in range(3):
             _network(f"exist-{i}")
         cls.create_data = [
-            {"name": "eu", "region": "EU_868", "frequency": Decimal("869.525"), "bandwidth": Decimal("250"), "spreading_factor": 11, "coding_rate": 5},
-            {"name": "us", "region": "US_915", "frequency": Decimal("906.875"), "bandwidth": Decimal("500"), "spreading_factor": 10, "coding_rate": 6},
-            {"name": "au", "region": "AU_915", "frequency": Decimal("915.000"), "bandwidth": Decimal("125"), "spreading_factor": 12, "coding_rate": 8},
+            {
+                "name": "eu",
+                "region": "EU_868",
+                "frequency": Decimal("869.525"),
+                "bandwidth": Decimal("250"),
+                "spreading_factor": 11,
+                "coding_rate": 5,
+            },
+            {
+                "name": "us",
+                "region": "US_915",
+                "frequency": Decimal("906.875"),
+                "bandwidth": Decimal("500"),
+                "spreading_factor": 10,
+                "coding_rate": 6,
+            },
+            {
+                "name": "au",
+                "region": "AU_915",
+                "frequency": Decimal("915.000"),
+                "bandwidth": Decimal("125"),
+                "spreading_factor": 12,
+                "coding_rate": 8,
+            },
         ]
 
 
@@ -74,14 +98,41 @@ class MeshNodeAPITest(_CRUD):
         for i in range(3):
             _node(net, f"exist-{i}")
         cls.create_data = [
-            {"name": "k1", "role": "client", "public_key": "pk-k1", "mesh_network": net.pk, "tx_power": 17,
-             "tenant": cls.tenant.pk},
-            {"name": "k2", "role": "repeater", "public_key": "pk-k2", "mesh_network": net.pk, "tx_power": 20,
-             "repeat": True, "loop_detect": "strict", "duty_cycle": 10, "flood_max": 32,
-             "tx_delay": Decimal("12.50"), "owner_info": "operator", "gps_enabled": True, "home_region": "home"},
-            {"name": "k3", "role": "room_server", "public_key": "pk-k3", "mesh_network": net.pk, "tx_power": 14,
-             "admin_password_ref": "meshcore/node/k3/admin", "path_hash_mode": 2, "multi_acks": True,
-             "adc_multiplier": Decimal("6.1234"), "gps_advert_policy": "prefs"},
+            {
+                "name": "k1",
+                "role": "client",
+                "public_key": "pk-k1",
+                "mesh_network": net.pk,
+                "tx_power": 17,
+                "tenant": cls.tenant.pk,
+            },
+            {
+                "name": "k2",
+                "role": "repeater",
+                "public_key": "pk-k2",
+                "mesh_network": net.pk,
+                "tx_power": 20,
+                "repeat": True,
+                "loop_detect": "strict",
+                "duty_cycle": 10,
+                "flood_max": 32,
+                "tx_delay": Decimal("12.50"),
+                "owner_info": "operator",
+                "gps_enabled": True,
+                "home_region": "home",
+            },
+            {
+                "name": "k3",
+                "role": "room_server",
+                "public_key": "pk-k3",
+                "mesh_network": net.pk,
+                "tx_power": 14,
+                "admin_password_ref": "meshcore/node/k3/admin",
+                "path_hash_mode": 2,
+                "multi_acks": True,
+                "adc_multiplier": Decimal("6.1234"),
+                "gps_advert_policy": "prefs",
+            },
         ]
 
     def test_tenant_create_patch_and_nested_response(self):
@@ -98,12 +149,17 @@ class MeshNodeAPITest(_CRUD):
         self.assertEqual(response.data["tenant"]["slug"], self.tenant.slug)
 
     def test_patch_new_config_fields(self):
-        node = _node(MeshNetwork.objects.get(name="node-net"), "patch-me",
-                     role=MeshNodeRoleChoices.REPEATER)
+        node = _node(MeshNetwork.objects.get(name="node-net"), "patch-me", role=MeshNodeRoleChoices.REPEATER)
         self.add_permissions("netbox_meshcore.change_meshnode")
         url = self._get_detail_url(node)
-        payload = {"repeat": True, "loop_detect": "moderate", "flood_advert_interval": 24,
-                   "allow_read_only": False, "rx_boosted_gain": True, "duty_cycle": 25}
+        payload = {
+            "repeat": True,
+            "loop_detect": "moderate",
+            "flood_advert_interval": 24,
+            "allow_read_only": False,
+            "rx_boosted_gain": True,
+            "duty_cycle": 25,
+        }
         response = self.client.patch(url, payload, format="json", **self.header)
         self.assertHttpStatus(response, 200)
         node.refresh_from_db()
@@ -145,11 +201,13 @@ class MeshLinkAPITest(_CRUD):
         net = _network("link-net")
         # nodes: e0..e5 back existing links, n0..n5 back the create rows
         existing = [_node(net, f"e{i}") for i in range(6)]
-        MeshLink.objects.bulk_create([
-            MeshLink(a=existing[0], b=existing[1], snr="7.50", rssi=-90, hops=1),
-            MeshLink(a=existing[2], b=existing[3], snr="3.00"),
-            MeshLink(a=existing[4], b=existing[5], hops=3),
-        ])
+        MeshLink.objects.bulk_create(
+            [
+                MeshLink(a=existing[0], b=existing[1], snr="7.50", rssi=-90, hops=1),
+                MeshLink(a=existing[2], b=existing[3], snr="3.00"),
+                MeshLink(a=existing[4], b=existing[5], hops=3),
+            ]
+        )
         news = [_node(net, f"n{i}") for i in range(6)]
         cls.create_data = [
             {"a": news[0].pk, "b": news[1].pk, "snr": Decimal("5.25"), "rssi": -100, "hops": 2},

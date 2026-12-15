@@ -12,11 +12,30 @@ from .models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
 # The repeater / room-server declarative config fields (all nullable/blank = unmanaged → inherit).
 _MESHNODE_CONFIG_FIELDS = [
-    "owner_info", "repeat", "flood_advert_interval", "allow_read_only", "rx_boosted_gain",
-    "path_hash_mode", "loop_detect", "tx_delay", "direct_tx_delay", "rx_delay", "duty_cycle",
-    "airtime_factor", "interference_threshold", "agc_reset_interval", "multi_acks", "flood_max",
-    "flood_max_unscoped", "flood_max_advert", "adc_multiplier", "power_saving", "gps_enabled",
-    "gps_advert_policy", "home_region", "default_region",
+    "owner_info",
+    "repeat",
+    "flood_advert_interval",
+    "allow_read_only",
+    "rx_boosted_gain",
+    "path_hash_mode",
+    "loop_detect",
+    "tx_delay",
+    "direct_tx_delay",
+    "rx_delay",
+    "duty_cycle",
+    "airtime_factor",
+    "interference_threshold",
+    "agc_reset_interval",
+    "multi_acks",
+    "flood_max",
+    "flood_max_unscoped",
+    "flood_max_advert",
+    "adc_multiplier",
+    "power_saving",
+    "gps_enabled",
+    "gps_advert_policy",
+    "home_region",
+    "default_region",
 ]
 
 
@@ -28,8 +47,7 @@ class MeshNetworkForm(NetBoxModelForm):
 
     class Meta:
         model = MeshNetwork
-        fields = ["name", "region", "frequency", "bandwidth", "spreading_factor", "coding_rate",
-                  "description", "tags"]
+        fields = ["name", "region", "frequency", "bandwidth", "spreading_factor", "coding_rate", "description", "tags"]
 
 
 class MeshNodeForm(TenancyForm, NetBoxModelForm):
@@ -48,10 +66,25 @@ class MeshNodeForm(TenancyForm, NetBoxModelForm):
 
     class Meta:
         model = MeshNode
-        fields = ["name", "role", "public_key", "mesh_network", "tenant", "tx_power",
-                  "advert_interval", "admin_password_ref", "guest_password_ref", "latitude",
-                  "longitude", "host_device", "host_vm", "serial_device", "baud",
-                  *_MESHNODE_CONFIG_FIELDS, "tags"]
+        fields = [
+            "name",
+            "role",
+            "public_key",
+            "mesh_network",
+            "tenant",
+            "tx_power",
+            "advert_interval",
+            "admin_password_ref",
+            "guest_password_ref",
+            "latitude",
+            "longitude",
+            "host_device",
+            "host_vm",
+            "serial_device",
+            "baud",
+            *_MESHNODE_CONFIG_FIELDS,
+            "tags",
+        ]
 
 
 class MeshNodeACLEntryForm(NetBoxModelForm):
@@ -93,9 +126,7 @@ class MeshNodeFilterForm(TenancyFilterForm, NetBoxModelFilterSetForm):
 
 class MeshNodeACLEntryFilterForm(NetBoxModelFilterSetForm):
     model = MeshNodeACLEntry
-    node_id = DynamicModelMultipleChoiceField(
-        queryset=MeshNode.objects.all(), required=False, label="Node"
-    )
+    node_id = DynamicModelMultipleChoiceField(queryset=MeshNode.objects.all(), required=False, label="Node")
     permission = forms.MultipleChoiceField(choices=MeshACLPermChoices, required=False)
     tag = TagFilterField(MeshNodeACLEntry)
 

@@ -13,8 +13,20 @@ class MeshNetworkTable(NetBoxTable):
 
     class Meta(NetBoxTable.Meta):
         model = MeshNetwork
-        fields = ("pk", "id", "name", "region", "frequency", "bandwidth", "spreading_factor",
-                  "coding_rate", "description", "tags", "created", "last_updated")
+        fields = (
+            "pk",
+            "id",
+            "name",
+            "region",
+            "frequency",
+            "bandwidth",
+            "spreading_factor",
+            "coding_rate",
+            "description",
+            "tags",
+            "created",
+            "last_updated",
+        )
         default_columns = ("name", "region", "frequency", "bandwidth", "spreading_factor", "coding_rate")
 
 
@@ -29,11 +41,27 @@ class MeshNodeTable(NetBoxTable):
 
     class Meta(NetBoxTable.Meta):
         model = MeshNode
-        fields = ("pk", "id", "name", "role", "public_key", "mesh_network", "tenant", "tx_power",
-                  "advert_interval", "latitude", "longitude", "host_device", "host_vm",
-                  "serial_device", "baud", "tags", "created", "last_updated")
-        default_columns = ("name", "role", "mesh_network", "tenant", "public_key", "host_device",
-                           "host_vm")
+        fields = (
+            "pk",
+            "id",
+            "name",
+            "role",
+            "public_key",
+            "mesh_network",
+            "tenant",
+            "tx_power",
+            "advert_interval",
+            "latitude",
+            "longitude",
+            "host_device",
+            "host_vm",
+            "serial_device",
+            "baud",
+            "tags",
+            "created",
+            "last_updated",
+        )
+        default_columns = ("name", "role", "mesh_network", "tenant", "public_key", "host_device", "host_vm")
 
 
 class MeshNodeACLEntryTable(NetBoxTable):
@@ -44,8 +72,7 @@ class MeshNodeACLEntryTable(NetBoxTable):
 
     class Meta(NetBoxTable.Meta):
         model = MeshNodeACLEntry
-        fields = ("pk", "id", "node", "subject_public_key", "permission", "tags", "created",
-                  "last_updated")
+        fields = ("pk", "id", "node", "subject_public_key", "permission", "tags", "created", "last_updated")
         default_columns = ("node", "subject_public_key", "permission")
 
 

@@ -22,6 +22,7 @@ only on core initial migrations.
 ``clean()`` validator rejects an inline literal (a ref must look like a KV path: contain ``/``, and
 never ``://`` or ``@``). The secret value stays in OpenBao.
 """
+
 from netbox.plugins import PluginConfig
 
 __version__ = "0.0.1"
@@ -30,7 +31,9 @@ __version__ = "0.0.1"
 class NetBoxMeshCoreConfig(PluginConfig):
     name = "netbox_meshcore"
     verbose_name = "NetBox MeshCore"
-    description = "Native SoT for a MeshCore LoRa mesh — radio plan, nodes, companion gateway hosts, and the observed link graph"
+    description = (
+        "Native SoT for a MeshCore LoRa mesh — radio plan, nodes, companion gateway hosts, and the observed link graph"
+    )
     version = __version__
     author = "Jameson"
     base_url = "meshcore"

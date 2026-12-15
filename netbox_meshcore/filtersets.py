@@ -34,8 +34,10 @@ class MeshNodeFilterSet(TenancyFilterSet, NetBoxModelFilterSet):
         field_name="mesh_network", queryset=MeshNetwork.objects.all(), label="Mesh network (ID)"
     )
     mesh_network = django_filters.ModelMultipleChoiceFilter(
-        field_name="mesh_network__name", to_field_name="name",
-        queryset=MeshNetwork.objects.all(), label="Mesh network (name)",
+        field_name="mesh_network__name",
+        to_field_name="name",
+        queryset=MeshNetwork.objects.all(),
+        label="Mesh network (name)",
     )
     region = django_filters.MultipleChoiceFilter(
         field_name="mesh_network__region", choices=MeshRegionChoices, label="Region"
@@ -44,14 +46,30 @@ class MeshNodeFilterSet(TenancyFilterSet, NetBoxModelFilterSet):
 
     class Meta:
         model = MeshNode
-        fields = ["id", "name", "public_key", "tx_power", "advert_interval", "serial_device", "baud",
-                  "repeat", "allow_read_only", "rx_boosted_gain", "path_hash_mode", "duty_cycle",
-                  "power_saving", "gps_enabled", "home_region"]
+        fields = [
+            "id",
+            "name",
+            "public_key",
+            "tx_power",
+            "advert_interval",
+            "serial_device",
+            "baud",
+            "repeat",
+            "allow_read_only",
+            "rx_boosted_gain",
+            "path_hash_mode",
+            "duty_cycle",
+            "power_saving",
+            "gps_enabled",
+            "home_region",
+        ]
 
     def search(self, queryset, name, value):
         return queryset.filter(
-            Q(name__icontains=value) | Q(public_key__icontains=value)
-            | Q(serial_device__icontains=value) | Q(mesh_network__name__icontains=value)
+            Q(name__icontains=value)
+            | Q(public_key__icontains=value)
+            | Q(serial_device__icontains=value)
+            | Q(mesh_network__name__icontains=value)
         )
 
 
@@ -66,9 +84,7 @@ class MeshNodeACLEntryFilterSet(NetBoxModelFilterSet):
         fields = ["id", "subject_public_key"]
 
     def search(self, queryset, name, value):
-        return queryset.filter(
-            Q(subject_public_key__icontains=value) | Q(node__name__icontains=value)
-        )
+        return queryset.filter(Q(subject_public_key__icontains=value) | Q(node__name__icontains=value))
 
 
 class MeshLinkFilterSet(NetBoxModelFilterSet):

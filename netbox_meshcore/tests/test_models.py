@@ -4,6 +4,7 @@
 Covers MeshNetwork (str/unique), MeshNode (role, unique public_key, companion host/serial gating,
 non-companion forbidding host/serial, OpenBao-ref validation), and MeshLink (unique (a,b),
 self-link rejection, cascade on node delete)."""
+
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models.deletion import ProtectedError
@@ -24,15 +25,18 @@ from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLE
 
 def make_network(name="mesh", region=MeshRegionChoices.EU_868):
     return MeshNetwork.objects.create(
-        name=name, region=region, frequency="869.525", bandwidth="250",
-        spreading_factor=11, coding_rate=5,
+        name=name,
+        region=region,
+        frequency="869.525",
+        bandwidth="250",
+        spreading_factor=11,
+        coding_rate=5,
     )
 
 
 def make_node(net, name, role=MeshNodeRoleChoices.CLIENT, public_key=None, **kwargs):
     return MeshNode.objects.create(
-        name=name, role=role, public_key=public_key or f"pk-{name}",
-        mesh_network=net, tx_power=17, **kwargs
+        name=name, role=role, public_key=public_key or f"pk-{name}", mesh_network=net, tx_power=17, **kwargs
     )
 
 
@@ -67,8 +71,9 @@ class MeshNodeModelTest(TestCase):
 
     def test_companion_requires_serial_and_one_host(self):
         # no host, no serial -> invalid
-        node = MeshNode(name="gw", role=MeshNodeRoleChoices.COMPANION, public_key="gw-1",
-                        mesh_network=self.net, tx_power=20)
+        node = MeshNode(
+            name="gw", role=MeshNodeRoleChoices.COMPANION, public_key="gw-1", mesh_network=self.net, tx_power=20
+        )
         with self.assertRaises(ValidationError):
             node.clean()
 
@@ -85,30 +90,53 @@ class MeshNodeModelTest(TestCase):
         self.assertEqual(node.host, node.host_device)
 
     def test_companion_rejects_both_hosts(self):
-        node = MeshNode(name="gw2", role=MeshNodeRoleChoices.COMPANION, public_key="gw-2",
-                        mesh_network=self.net, tx_power=20, serial_device="/dev/ttyUSB0",
-                        host_device=create_test_device("gw2-host"),
-                        host_vm=create_test_virtualmachine("gw2-vm"))
+        node = MeshNode(
+            name="gw2",
+            role=MeshNodeRoleChoices.COMPANION,
+            public_key="gw-2",
+            mesh_network=self.net,
+            tx_power=20,
+            serial_device="/dev/ttyUSB0",
+            host_device=create_test_device("gw2-host"),
+            host_vm=create_test_virtualmachine("gw2-vm"),
+        )
         with self.assertRaises(ValidationError):
             node.clean()
 
     def test_companion_accepts_vm_host(self):
-        node = MeshNode(name="gw3", role=MeshNodeRoleChoices.COMPANION, public_key="gw-3",
-                        mesh_network=self.net, tx_power=20, serial_device="/dev/ttyUSB1",
-                        host_vm=create_test_virtualmachine("gw3-vm"))
+        node = MeshNode(
+            name="gw3",
+            role=MeshNodeRoleChoices.COMPANION,
+            public_key="gw-3",
+            mesh_network=self.net,
+            tx_power=20,
+            serial_device="/dev/ttyUSB1",
+            host_vm=create_test_virtualmachine("gw3-vm"),
+        )
         node.clean()  # no raise
         node.save()
         self.assertEqual(node.host, node.host_vm)
 
     def test_non_companion_forbids_host_and_serial(self):
-        node = MeshNode(name="rep", role=MeshNodeRoleChoices.REPEATER, public_key="rep-1",
-                        mesh_network=self.net, tx_power=20, serial_device="/dev/ttyUSB0")
+        node = MeshNode(
+            name="rep",
+            role=MeshNodeRoleChoices.REPEATER,
+            public_key="rep-1",
+            mesh_network=self.net,
+            tx_power=20,
+            serial_device="/dev/ttyUSB0",
+        )
         with self.assertRaises(ValidationError):
             node.clean()
 
-        node2 = MeshNode(name="rep2", role=MeshNodeRoleChoices.REPEATER, public_key="rep-2",
-                         mesh_network=self.net, tx_power=20,
-                         host_device=create_test_device("rep-host"))
+        node2 = MeshNode(
+            name="rep2",
+            role=MeshNodeRoleChoices.REPEATER,
+            public_key="rep-2",
+            mesh_network=self.net,
+            tx_power=20,
+            host_device=create_test_device("rep-host"),
+        )
         with self.assertRaises(ValidationError):
             node2.clean()
 
@@ -142,11 +170,29 @@ class MeshNodeModelTest(TestCase):
 
     def test_config_fields_default_unmanaged(self):
         node = make_node(self.net, "cfg-defaults")
-        for attr in ("repeat", "flood_advert_interval", "allow_read_only", "rx_boosted_gain",
-                     "path_hash_mode", "loop_detect", "tx_delay", "direct_tx_delay", "rx_delay",
-                     "duty_cycle", "airtime_factor", "interference_threshold", "agc_reset_interval",
-                     "multi_acks", "flood_max", "flood_max_unscoped", "flood_max_advert",
-                     "adc_multiplier", "power_saving", "gps_enabled", "gps_advert_policy"):
+        for attr in (
+            "repeat",
+            "flood_advert_interval",
+            "allow_read_only",
+            "rx_boosted_gain",
+            "path_hash_mode",
+            "loop_detect",
+            "tx_delay",
+            "direct_tx_delay",
+            "rx_delay",
+            "duty_cycle",
+            "airtime_factor",
+            "interference_threshold",
+            "agc_reset_interval",
+            "multi_acks",
+            "flood_max",
+            "flood_max_unscoped",
+            "flood_max_advert",
+            "adc_multiplier",
+            "power_saving",
+            "gps_enabled",
+            "gps_advert_policy",
+        ):
             self.assertIsNone(getattr(node, attr), attr)
         self.assertEqual(node.owner_info, "")
         self.assertEqual(node.home_region, "")
@@ -154,14 +200,33 @@ class MeshNodeModelTest(TestCase):
 
     def test_config_fields_round_trip(self):
         node = make_node(
-            self.net, "cfg-set", role=MeshNodeRoleChoices.REPEATER,
-            owner_info="J. Grieve", repeat=True, flood_advert_interval=24, allow_read_only=False,
-            rx_boosted_gain=True, path_hash_mode=2, loop_detect=MeshLoopDetectChoices.STRICT,
-            tx_delay="12.50", direct_tx_delay="3.00", rx_delay="1.25", duty_cycle=10,
-            airtime_factor=5, interference_threshold=-95, agc_reset_interval=640, multi_acks=True,
-            flood_max=32, flood_max_unscoped=16, flood_max_advert=8, adc_multiplier="6.1234",
-            power_saving=False, gps_enabled=True, gps_advert_policy=MeshGpsAdvertChoices.PREFS,
-            home_region="home", default_region="default",
+            self.net,
+            "cfg-set",
+            role=MeshNodeRoleChoices.REPEATER,
+            owner_info="J. Grieve",
+            repeat=True,
+            flood_advert_interval=24,
+            allow_read_only=False,
+            rx_boosted_gain=True,
+            path_hash_mode=2,
+            loop_detect=MeshLoopDetectChoices.STRICT,
+            tx_delay="12.50",
+            direct_tx_delay="3.00",
+            rx_delay="1.25",
+            duty_cycle=10,
+            airtime_factor=5,
+            interference_threshold=-95,
+            agc_reset_interval=640,
+            multi_acks=True,
+            flood_max=32,
+            flood_max_unscoped=16,
+            flood_max_advert=8,
+            adc_multiplier="6.1234",
+            power_saving=False,
+            gps_enabled=True,
+            gps_advert_policy=MeshGpsAdvertChoices.PREFS,
+            home_region="home",
+            default_region="default",
         )
         node.full_clean()
         fetched = MeshNode.objects.get(pk=node.pk)
@@ -175,8 +240,14 @@ class MeshNodeModelTest(TestCase):
 
     def test_config_fields_not_forbidden_on_client(self):
         # Repeater config is harmless on other roles: clean() must NOT reject it.
-        node = make_node(self.net, "cfg-client", role=MeshNodeRoleChoices.CLIENT,
-                         repeat=True, loop_detect=MeshLoopDetectChoices.MINIMAL, duty_cycle=50)
+        node = make_node(
+            self.net,
+            "cfg-client",
+            role=MeshNodeRoleChoices.CLIENT,
+            repeat=True,
+            loop_detect=MeshLoopDetectChoices.MINIMAL,
+            duty_cycle=50,
+        )
         node.clean()  # no raise
 
     def test_tenant_ownership_round_trip(self):
@@ -202,8 +273,7 @@ class MeshNodeACLEntryModelTest(TestCase):
     @classmethod
     def setUpTestData(cls):
         cls.net = make_network("acl-net")
-        cls.node = make_node(cls.net, "acl-node", role=MeshNodeRoleChoices.REPEATER,
-                             public_key="node-own-key")
+        cls.node = make_node(cls.net, "acl-node", role=MeshNodeRoleChoices.REPEATER, public_key="node-own-key")
 
     def test_create_str_url_and_permission_color(self):
         entry = MeshNodeACLEntry.objects.create(
@@ -214,11 +284,13 @@ class MeshNodeACLEntryModelTest(TestCase):
         self.assertEqual(entry.get_permission_color(), "red")
 
     def test_permission_choices(self):
-        for perm in (MeshACLPermChoices.GUEST, MeshACLPermChoices.READ_ONLY,
-                     MeshACLPermChoices.READ_WRITE, MeshACLPermChoices.ADMIN):
-            entry = MeshNodeACLEntry.objects.create(
-                node=self.node, subject_public_key=f"subj-{perm}", permission=perm
-            )
+        for perm in (
+            MeshACLPermChoices.GUEST,
+            MeshACLPermChoices.READ_ONLY,
+            MeshACLPermChoices.READ_WRITE,
+            MeshACLPermChoices.ADMIN,
+        ):
+            entry = MeshNodeACLEntry.objects.create(node=self.node, subject_public_key=f"subj-{perm}", permission=perm)
             entry.full_clean()
             self.assertEqual(entry.permission, perm)
 
@@ -233,7 +305,8 @@ class MeshNodeACLEntryModelTest(TestCase):
 
     def test_self_reference_rejected(self):
         entry = MeshNodeACLEntry(
-            node=self.node, subject_public_key=self.node.public_key,
+            node=self.node,
+            subject_public_key=self.node.public_key,
             permission=MeshACLPermChoices.ADMIN,
         )
         with self.assertRaises(ValidationError):
