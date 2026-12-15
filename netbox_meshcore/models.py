@@ -30,6 +30,7 @@ from .choices import (
     MeshRegionChoices,
 )
 
+
 class MeshNetwork(NetBoxModel):
     """The shared radio plan for a MeshCore mesh. Every :class:`MeshNode` on it agrees on this
     region / frequency / bandwidth / spreading-factor / coding-rate set. ``frequency`` is the centre
