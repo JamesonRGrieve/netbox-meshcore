@@ -20,6 +20,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 from netbox.models import NetBoxModel
+from netbox_services.validators import validate_openbao_ref  # N8: services owns the rule; re-exported for migrations
 
 from .choices import (
     MeshACLPermChoices,
@@ -28,24 +29,6 @@ from .choices import (
     MeshNodeRoleChoices,
     MeshRegionChoices,
 )
-
-# A MeshNode credential field holds an OpenBao KV PATH, never a value or URL. These tokens flag an
-# inline literal (a URL scheme, or a user@host / value@ token) that must never be stored here.
-_REF_URL_TOKEN = "://"
-_REF_VALUE_TOKEN = "@"
-_REF_PATH_SEP = "/"
-
-
-def validate_openbao_ref(value):
-    """Reject anything that is not an OpenBao KV path. A path must contain ``/`` and must not look
-    like a URL (``://``) or an inline literal / user@host (``@``). Blank is allowed (unset)."""
-    if not value:
-        return
-    if _REF_URL_TOKEN in value or _REF_VALUE_TOKEN in value:
-        raise ValidationError("Must be an OpenBao KV path (e.g. meshcore/node/admin), not a URL or literal value.")
-    if _REF_PATH_SEP not in value:
-        raise ValidationError("Must be an OpenBao KV path — it has to contain '/'.")
-
 
 class MeshNetwork(NetBoxModel):
     """The shared radio plan for a MeshCore mesh. Every :class:`MeshNode` on it agrees on this

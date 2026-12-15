@@ -18,9 +18,9 @@ classifiers = [
     "Framework :: Django",
     "Programming Language :: Python :: 3",
 ]
-# Standalone source of truth: FKs only core NetBox (dcim.Device / virtualization.VirtualMachine).
-# No plugin dependency — no required_plugins, no cross-plugin migration dependency.
-dependencies = []
+# FKs only core NetBox (dcim.Device / virtualization.VirtualMachine). The OpenBao-reference validator is
+# netbox-services' (N8), so netbox-services is a dependency; no cross-plugin migration dependency.
+dependencies = ["netbox-services"]
 
 [project.urls]
 Repository = "https://github.com/JamesonRGrieve/netbox-meshcore"

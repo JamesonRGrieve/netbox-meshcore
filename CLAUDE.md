@@ -10,9 +10,10 @@ admin/guest credentials (as OpenBao path refs), and the observed link graph (`Me
 the `tofu-meshcore` provider reads to reach and drive remote node management. See **DESIGN.md** for
 the full data model and verification owed.
 
-**Standalone SoT — no plugin dependency.** This plugin FKs only core NetBox (`dcim.Device` /
-`virtualization.VirtualMachine` / `tenancy.Tenant`); it declares no `required_plugins`, and its
-migrations depend only on core initial migrations.
+**Core FKs only; one plugin dependency.** This plugin FKs only core NetBox (`dcim.Device` /
+`virtualization.VirtualMachine` / `tenancy.Tenant`), and its migrations depend only on core initial
+migrations. `validate_openbao_ref` is netbox-services' (N8, card 593: one owner per concept), imported
+into `models.py` (where the migrations find it), so `required_plugins = ["netbox_services"]`.
 
 **Secret policy (load-bearing):** an admin/guest password is **never** a field here.
 `MeshNode.admin_password_ref` / `guest_password_ref` are **OpenBao path references** — a `clean()`
@@ -35,8 +36,8 @@ structure; OpenBao holds the secret.
 ### DO NOT, EVER, UNDER ANY CIRCUMSTANCE:
 - Make assumptions, or answer with "is likely", "probably", or "might be".
 - Store an admin/guest password (or any secret value) in a model field. Only OpenBao path references.
-- Add a `required_plugins` dependency or a cross-plugin migration dependency — this plugin is
-  standalone and FKs only core NetBox.
+- Add a plugin dependency beyond netbox-services, or a cross-plugin migration dependency, without
+  a ruling on the *NetBox Plugin Map and Conventions* page.
 - Use frame-local or thread-local state instead of passing data via parameters.
 - Skip a failing test; keep a broken path as a fallback; or re-implement a function in a second
   location to bypass the original. No bandaid fixes.
@@ -60,7 +61,7 @@ structure; OpenBao holds the secret.
 |------|----------------|
 | `__init__.py` | `PluginConfig` — name `netbox_meshcore`, `base_url='meshcore'`, min/max 4.6, no `required_plugins` |
 | `choices.py` | `ChoiceSet`s: `MeshRegionChoices` (EU_868/US_915/AU_915/AS_923/IN_865), `MeshNodeRoleChoices` (companion/repeater/room_server/client), `MeshLoopDetectChoices` (off/minimal/moderate/strict), `MeshGpsAdvertChoices` (none/share/prefs), `MeshACLPermChoices` (guest/read_only/read_write/admin — string token; CLI `setperm <pubkey> <0-3>` maps to numeric) |
-| `models.py` | `MeshNetwork`, `MeshNode` (companion host/serial + OpenBao-ref `clean()` + repeater/room-server declarative config columns), `MeshNodeACLEntry` (per-subject `setperm` grant, unique + self-ref `clean()`), `MeshLink` (unique pair + self-link `clean()`); `validate_openbao_ref` |
+| `models.py` | `MeshNetwork`, `MeshNode` (companion host/serial + OpenBao-ref `clean()` + repeater/room-server declarative config columns), `MeshNodeACLEntry` (per-subject `setperm` grant, unique + self-ref `clean()`), `MeshLink` (unique pair + self-link `clean()`); `validate_openbao_ref` (re-exported from netbox-services) |
 | `migrations/0001_initial.py` | hand-authored (NetBox disables makemigrations in prod); verify with `makemigrations --check --dry-run`; deps: `dcim 0001_initial`, `extras 0001_initial`, `virtualization 0001_virtualization` (each resolved via the deployed squashed initial's `replaces`) |
 | `migrations/0002_meshnode_config_and_acl.py` | hand-authored; adds the 24 repeater/room-server config columns to `MeshNode` + the `MeshNodeACLEntry` model; depends only on `netbox_meshcore 0001_initial` |
 | `migrations/0003_meshnode_tenant.py` | hand-authored; adds `MeshNode.tenant` FK (`tenancy.Tenant`, PROTECT, null/blank); deps: `netbox_meshcore 0002_meshnode_config_and_acl` + `("tenancy", "0001_initial")` (resolved via tenancy's squashed `0001_squashed_0012` `replaces`) |

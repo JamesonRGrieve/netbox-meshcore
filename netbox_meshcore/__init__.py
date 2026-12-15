@@ -13,9 +13,10 @@ serial device and baud, so the ``tofu-meshcore`` provider can reach it to drive 
 management. A :class:`netbox_meshcore.models.MeshLink` records an observed edge (SNR / RSSI / hops)
 between two nodes.
 
-**Standalone SoT — no plugin dependency.** This plugin FKs only core NetBox (``dcim.Device`` /
-``virtualization.VirtualMachine``); it declares no ``required_plugins`` and its migration depends
-only on core initial migrations.
+**Core FKs only; one plugin dependency.** This plugin FKs only core NetBox (``dcim.Device`` /
+``virtualization.VirtualMachine``) and its migrations depend only on core initial migrations. Its
+OpenBao-reference validator is netbox-services' (N8, card 593), so ``required_plugins`` names
+``netbox_services``.
 
 **Secret policy (load-bearing):** an admin or guest password is **never** a field here.
 ``MeshNode.admin_password_ref`` / ``guest_password_ref`` are OpenBao **path references** — a
@@ -39,6 +40,7 @@ class NetBoxMeshCoreConfig(PluginConfig):
     base_url = "meshcore"
     min_version = "4.6.0"
     max_version = "4.6.99"
+    required_plugins = ["netbox_services"]
 
 
 config = NetBoxMeshCoreConfig
