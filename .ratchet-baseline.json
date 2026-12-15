@@ -1,5 +1,5 @@
 {
-    "python_type_errors": 380,
+    "python_type_errors": 378,
     "python_test_type_errors": 529,
     "python_type_completeness": 11.1789,
     "python_dead_code": 0,
@@ -11,5 +11,5 @@
     "css_important": 0,
     "css_raw_colours": 0,
     "test_count": 123,
-    "coverage_percent": 95.56
+    "coverage_percent": 95.81
 }
