@@ -14,13 +14,13 @@ class MeshRegionChoices(ChoiceSet):
     AU_915 = "AU_915"
     AS_923 = "AS_923"
     IN_865 = "IN_865"
-    CHOICES = [
+    CHOICES = (
         (EU_868, "EU 868 MHz", "blue"),
         (US_915, "US 915 MHz", "green"),
         (AU_915, "AU 915 MHz", "teal"),
         (AS_923, "AS 923 MHz", "orange"),
         (IN_865, "IN 865 MHz", "purple"),
-    ]
+    )
 
 
 class MeshNodeRoleChoices(ChoiceSet):
@@ -33,12 +33,12 @@ class MeshNodeRoleChoices(ChoiceSet):
     REPEATER = "repeater"
     ROOM_SERVER = "room_server"
     CLIENT = "client"
-    CHOICES = [
+    CHOICES = (
         (COMPANION, "Companion", "green"),
         (REPEATER, "Repeater", "blue"),
         (ROOM_SERVER, "Room Server", "purple"),
         (CLIENT, "Client", "gray"),
-    ]
+    )
 
 
 class MeshLoopDetectChoices(ChoiceSet):
@@ -49,12 +49,12 @@ class MeshLoopDetectChoices(ChoiceSet):
     MINIMAL = "minimal"
     MODERATE = "moderate"
     STRICT = "strict"
-    CHOICES = [
+    CHOICES = (
         (OFF, "Off", "gray"),
         (MINIMAL, "Minimal", "blue"),
         (MODERATE, "Moderate", "orange"),
         (STRICT, "Strict", "red"),
-    ]
+    )
 
 
 class MeshGpsAdvertChoices(ChoiceSet):
@@ -64,11 +64,11 @@ class MeshGpsAdvertChoices(ChoiceSet):
     NONE = "none"
     SHARE = "share"
     PREFS = "prefs"
-    CHOICES = [
+    CHOICES = (
         (NONE, "None", "gray"),
         (SHARE, "Share", "green"),
         (PREFS, "Prefs", "blue"),
-    ]
+    )
 
 
 class MeshACLPermChoices(ChoiceSet):
@@ -80,9 +80,9 @@ class MeshACLPermChoices(ChoiceSet):
     READ_ONLY = "read_only"
     READ_WRITE = "read_write"
     ADMIN = "admin"
-    CHOICES = [
+    CHOICES = (
         (GUEST, "Guest", "gray"),
         (READ_ONLY, "Read-only", "blue"),
         (READ_WRITE, "Read-write", "green"),
         (ADMIN, "Admin", "red"),
-    ]
+    )

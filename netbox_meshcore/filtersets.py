@@ -22,7 +22,7 @@ class MeshNetworkFilterSet(NetBoxModelFilterSet):
 
     class Meta:
         model = MeshNetwork
-        fields = ["id", "name", "frequency", "bandwidth", "spreading_factor", "coding_rate"]
+        fields = ("id", "name", "frequency", "bandwidth", "spreading_factor", "coding_rate")
 
     def search(self, queryset, name, value):
         return queryset.filter(Q(name__icontains=value) | Q(description__icontains=value))
@@ -46,7 +46,7 @@ class MeshNodeFilterSet(TenancyFilterSet, NetBoxModelFilterSet):
 
     class Meta:
         model = MeshNode
-        fields = [
+        fields = (
             "id",
             "name",
             "public_key",
@@ -62,7 +62,7 @@ class MeshNodeFilterSet(TenancyFilterSet, NetBoxModelFilterSet):
             "power_saving",
             "gps_enabled",
             "home_region",
-        ]
+        )
 
     def search(self, queryset, name, value):
         return queryset.filter(
@@ -81,7 +81,7 @@ class MeshNodeACLEntryFilterSet(NetBoxModelFilterSet):
 
     class Meta:
         model = MeshNodeACLEntry
-        fields = ["id", "subject_public_key"]
+        fields = ("id", "subject_public_key")
 
     def search(self, queryset, name, value):
         return queryset.filter(Q(subject_public_key__icontains=value) | Q(node__name__icontains=value))
@@ -97,7 +97,7 @@ class MeshLinkFilterSet(NetBoxModelFilterSet):
 
     class Meta:
         model = MeshLink
-        fields = ["id", "snr", "rssi", "hops"]
+        fields = ("id", "snr", "rssi", "hops")
 
     def search(self, queryset, name, value):
         return queryset.filter(Q(a__name__icontains=value) | Q(b__name__icontains=value))

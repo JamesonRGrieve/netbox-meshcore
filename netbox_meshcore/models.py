@@ -47,7 +47,7 @@ class MeshNetwork(NetBoxModel):
     description = models.CharField(max_length=200, blank=True)
 
     class Meta:
-        ordering = ["name"]
+        ordering = ("name",)
         verbose_name = "Mesh Network"
 
     def __str__(self):
@@ -244,7 +244,7 @@ class MeshNode(NetBoxModel):
     )
 
     class Meta:
-        ordering = ["mesh_network", "name"]
+        ordering = ("mesh_network", "name")
         verbose_name = "Mesh Node"
 
     def __str__(self):
@@ -291,11 +291,9 @@ class MeshLink(NetBoxModel):
     hops = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Hop count on this edge.")
 
     class Meta:
-        ordering = ["a", "b"]
+        ordering = ("a", "b")
         verbose_name = "Mesh Link"
-        constraints = [
-            models.UniqueConstraint(fields=["a", "b"], name="netbox_meshcore_meshlink_unique_a_b"),
-        ]
+        constraints = (models.UniqueConstraint(fields=["a", "b"], name="netbox_meshcore_meshlink_unique_a_b"),)
 
     def __str__(self):
         return f"{self.a.name} <-> {self.b.name}"
@@ -325,15 +323,15 @@ class MeshNodeACLEntry(NetBoxModel):
     )
 
     class Meta:
-        ordering = ["node", "subject_public_key"]
+        ordering = ("node", "subject_public_key")
         verbose_name = "Mesh Node ACL Entry"
         verbose_name_plural = "Mesh Node ACL Entries"
-        constraints = [
+        constraints = (
             models.UniqueConstraint(
                 fields=["node", "subject_public_key"],
                 name="netbox_meshcore_meshnodeaclentry_unique_node_subject",
             ),
-        ]
+        )
 
     def __str__(self):
         return f"{self.node.name}: {self.subject_public_key} ({self.permission})"

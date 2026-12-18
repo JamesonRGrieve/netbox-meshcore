@@ -13,7 +13,7 @@ class MeshNetworkSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = MeshNetwork
-        fields = [
+        fields = (
             "id",
             "url",
             "display",
@@ -28,8 +28,8 @@ class MeshNetworkSerializer(NetBoxModelSerializer):
             "custom_fields",
             "created",
             "last_updated",
-        ]
-        brief_fields = ["id", "url", "display", "name", "region"]
+        )
+        brief_fields = ("id", "url", "display", "name", "region")
 
 
 class MeshNodeSerializer(NetBoxModelSerializer):
@@ -41,7 +41,7 @@ class MeshNodeSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = MeshNode
-        fields = [
+        fields = (
             "id",
             "url",
             "display",
@@ -88,8 +88,8 @@ class MeshNodeSerializer(NetBoxModelSerializer):
             "custom_fields",
             "created",
             "last_updated",
-        ]
-        brief_fields = ["id", "url", "display", "name", "role", "public_key"]
+        )
+        brief_fields = ("id", "url", "display", "name", "role", "public_key")
 
 
 class MeshNodeACLEntrySerializer(NetBoxModelSerializer):
@@ -98,7 +98,7 @@ class MeshNodeACLEntrySerializer(NetBoxModelSerializer):
 
     class Meta:
         model = MeshNodeACLEntry
-        fields = [
+        fields = (
             "id",
             "url",
             "display",
@@ -109,8 +109,8 @@ class MeshNodeACLEntrySerializer(NetBoxModelSerializer):
             "custom_fields",
             "created",
             "last_updated",
-        ]
-        brief_fields = ["id", "url", "display", "node", "subject_public_key", "permission"]
+        )
+        brief_fields = ("id", "url", "display", "node", "subject_public_key", "permission")
 
 
 class MeshLinkSerializer(NetBoxModelSerializer):
@@ -120,7 +120,7 @@ class MeshLinkSerializer(NetBoxModelSerializer):
 
     class Meta:
         model = MeshLink
-        fields = [
+        fields = (
             "id",
             "url",
             "display",
@@ -133,5 +133,5 @@ class MeshLinkSerializer(NetBoxModelSerializer):
             "custom_fields",
             "created",
             "last_updated",
-        ]
-        brief_fields = ["id", "url", "display", "a", "b"]
+        )
+        brief_fields = ("id", "url", "display", "a", "b")

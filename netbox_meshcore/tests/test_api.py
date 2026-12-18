@@ -7,6 +7,7 @@ distinct (a, b) pair per row (the pair is unique)."""
 
 import unittest
 from decimal import Decimal
+from typing import Any, ClassVar
 
 from tenancy.models import Tenant
 from utilities.testing import APIViewTestCases
@@ -51,8 +52,8 @@ def _node(net, name, role=MeshNodeRoleChoices.CLIENT):
 
 class MeshNetworkAPITest(_CRUD):
     model = MeshNetwork
-    brief_fields = ["display", "id", "name", "region", "url"]
-    bulk_update_data = {"description": "updated"}
+    brief_fields: ClassVar[Any] = ["display", "id", "name", "region", "url"]
+    bulk_update_data: ClassVar[Any] = {"description": "updated"}
 
     @classmethod
     def setUpTestData(cls):
@@ -63,7 +64,7 @@ class MeshNetworkAPITest(_CRUD):
                 "name": "eu",
                 "region": "EU_868",
                 "frequency": Decimal("869.525"),
-                "bandwidth": Decimal("250"),
+                "bandwidth": Decimal(250),
                 "spreading_factor": 11,
                 "coding_rate": 5,
             },
@@ -71,7 +72,7 @@ class MeshNetworkAPITest(_CRUD):
                 "name": "us",
                 "region": "US_915",
                 "frequency": Decimal("906.875"),
-                "bandwidth": Decimal("500"),
+                "bandwidth": Decimal(500),
                 "spreading_factor": 10,
                 "coding_rate": 6,
             },
@@ -79,7 +80,7 @@ class MeshNetworkAPITest(_CRUD):
                 "name": "au",
                 "region": "AU_915",
                 "frequency": Decimal("915.000"),
-                "bandwidth": Decimal("125"),
+                "bandwidth": Decimal(125),
                 "spreading_factor": 12,
                 "coding_rate": 8,
             },
@@ -88,8 +89,8 @@ class MeshNetworkAPITest(_CRUD):
 
 class MeshNodeAPITest(_CRUD):
     model = MeshNode
-    brief_fields = ["display", "id", "name", "public_key", "role", "url"]
-    bulk_update_data = {"tx_power": 20}
+    brief_fields: ClassVar[Any] = ["display", "id", "name", "public_key", "role", "url"]
+    bulk_update_data: ClassVar[Any] = {"tx_power": 20}
 
     @classmethod
     def setUpTestData(cls):
@@ -173,8 +174,8 @@ class MeshNodeAPITest(_CRUD):
 
 class MeshNodeACLEntryAPITest(_CRUD):
     model = MeshNodeACLEntry
-    brief_fields = ["display", "id", "node", "permission", "subject_public_key", "url"]
-    bulk_update_data = {"permission": MeshACLPermChoices.ADMIN}
+    brief_fields: ClassVar[Any] = ["display", "id", "node", "permission", "subject_public_key", "url"]
+    bulk_update_data: ClassVar[Any] = {"permission": MeshACLPermChoices.ADMIN}
 
     @classmethod
     def setUpTestData(cls):
@@ -193,8 +194,8 @@ class MeshNodeACLEntryAPITest(_CRUD):
 
 class MeshLinkAPITest(_CRUD):
     model = MeshLink
-    brief_fields = ["a", "b", "display", "id", "url"]
-    bulk_update_data = {"hops": 2}
+    brief_fields: ClassVar[Any] = ["a", "b", "display", "id", "url"]
+    bulk_update_data: ClassVar[Any] = {"hops": 2}
 
     @classmethod
     def setUpTestData(cls):

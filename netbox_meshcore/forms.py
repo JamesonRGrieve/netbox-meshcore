@@ -47,7 +47,7 @@ class MeshNetworkForm(NetBoxModelForm):
 
     class Meta:
         model = MeshNetwork
-        fields = ["name", "region", "frequency", "bandwidth", "spreading_factor", "coding_rate", "description", "tags"]
+        fields = ("name", "region", "frequency", "bandwidth", "spreading_factor", "coding_rate", "description", "tags")
 
 
 class MeshNodeForm(TenancyForm, NetBoxModelForm):
@@ -66,7 +66,7 @@ class MeshNodeForm(TenancyForm, NetBoxModelForm):
 
     class Meta:
         model = MeshNode
-        fields = [
+        fields = (
             "name",
             "role",
             "public_key",
@@ -84,7 +84,7 @@ class MeshNodeForm(TenancyForm, NetBoxModelForm):
             "baud",
             *_MESHNODE_CONFIG_FIELDS,
             "tags",
-        ]
+        )
 
 
 class MeshNodeACLEntryForm(NetBoxModelForm):
@@ -94,7 +94,7 @@ class MeshNodeACLEntryForm(NetBoxModelForm):
 
     class Meta:
         model = MeshNodeACLEntry
-        fields = ["node", "subject_public_key", "permission", "tags"]
+        fields = ("node", "subject_public_key", "permission", "tags")
 
 
 class MeshLinkForm(NetBoxModelForm):
@@ -105,7 +105,7 @@ class MeshLinkForm(NetBoxModelForm):
 
     class Meta:
         model = MeshLink
-        fields = ["a", "b", "snr", "rssi", "hops", "tags"]
+        fields = ("a", "b", "snr", "rssi", "hops", "tags")
 
 
 class MeshNetworkFilterForm(NetBoxModelFilterSetForm):
