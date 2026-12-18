@@ -7,9 +7,9 @@ from decimal import Decimal
 from importlib import import_module
 from typing import Any
 
-from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 from netbox_services.orm import manager
 
+from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
 _django_test: Any = import_module("django.test")
 _django_urls: Any = import_module("django.urls")
