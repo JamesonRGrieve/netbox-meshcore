@@ -15,6 +15,8 @@ SECRET POLICY: an admin/guest password is NEVER a field here. ``MeshNode.admin_p
 (a ref must contain ``/`` and never ``://`` or ``@``). The secret value stays in OpenBao.
 """
 
+from typing import ClassVar
+
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
@@ -47,7 +49,7 @@ class MeshNetwork(NetBoxModel):
     description = models.CharField(max_length=200, blank=True)
 
     class Meta:
-        ordering = ("name",)
+        ordering: ClassVar[list[str]] = ["name"]
         verbose_name = "Mesh Network"
 
     def __str__(self):
@@ -244,7 +246,7 @@ class MeshNode(NetBoxModel):
     )
 
     class Meta:
-        ordering = ("mesh_network", "name")
+        ordering: ClassVar[list[str]] = ["mesh_network", "name"]
         verbose_name = "Mesh Node"
 
     def __str__(self):
@@ -291,7 +293,7 @@ class MeshLink(NetBoxModel):
     hops = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Hop count on this edge.")
 
     class Meta:
-        ordering = ("a", "b")
+        ordering: ClassVar[list[str]] = ["a", "b"]
         verbose_name = "Mesh Link"
         constraints = (models.UniqueConstraint(fields=["a", "b"], name="netbox_meshcore_meshlink_unique_a_b"),)
 
@@ -323,7 +325,7 @@ class MeshNodeACLEntry(NetBoxModel):
     )
 
     class Meta:
-        ordering = ("node", "subject_public_key")
+        ordering: ClassVar[list[str]] = ["node", "subject_public_key"]
         verbose_name = "Mesh Node ACL Entry"
         verbose_name_plural = "Mesh Node ACL Entries"
         constraints = (
