@@ -44,6 +44,11 @@ def make_node(
     )
 
 
+def _related(obj: Any, name: str) -> Any:
+    """A reverse-relation manager, fetched by name (reverse accessors are invisible to the type checker)."""
+    return getattr(obj, name)
+
+
 class MeshNetworkModelTest(TestCase):
     def test_create_str_url_and_region_color(self) -> None:
         n = make_network("alpha")
@@ -260,7 +265,7 @@ class MeshNodeModelTest(TestCase):
         node.full_clean()
         fetched = MeshNode.objects.get(pk=node.pk)
         self.assertEqual(fetched.tenant, tenant)
-        self.assertIn(node, tenant.meshcore_nodes.all())
+        self.assertIn(node, _related(tenant, "meshcore_nodes").all())
 
     def test_tenant_defaults_null(self) -> None:
         node = make_node(self.net, "unowned")
