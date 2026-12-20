@@ -5,11 +5,18 @@
 # Adds the repeater / room-server declarative config surface to MeshNode (all nullable/blank =
 # unmanaged → inherit firmware default) and the new MeshNodeACLEntry child model (one `setperm`
 # grant per subject public key on a node). Depends only on this plugin's own 0001_initial.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import django.core.validators
 import django.db.models.deletion
 import taggit.managers
 import utilities.json
 from django.db import migrations, models
+
+if TYPE_CHECKING:
+    from django.db.migrations.operations.base import Operation
 
 _BASE = [
     ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False)),
@@ -21,10 +28,10 @@ _TAGS = ("tags", taggit.managers.TaggableManager(through="extras.TaggedItem", to
 
 
 class Migration(migrations.Migration):
-    dependencies = [
+    dependencies: list[tuple[str, str]] = [
         ("netbox_meshcore", "0001_initial"),
     ]
-    operations = [
+    operations: list[Operation] = [
         migrations.AddField(
             model_name="meshnode", name="owner_info",
             field=models.CharField(blank=True, max_length=255),

@@ -11,12 +11,19 @@
 #   - ("virtualization", "0001_virtualization") <- replaced by virtualization/0001_squashed_0022
 # (virtualization's initial is 0001_virtualization, NOT 0001_initial.)
 # This plugin is standalone: it FKs only core NetBox and depends on no other plugin's migrations.
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import django.db.models.deletion
 import taggit.managers
 import utilities.json
 from django.db import migrations, models
 
 import netbox_meshcore.models
+
+if TYPE_CHECKING:
+    from django.db.migrations.operations.base import Operation
 
 _BASE = [
     ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False)),
@@ -28,13 +35,13 @@ _TAGS = ("tags", taggit.managers.TaggableManager(through="extras.TaggedItem", to
 
 
 class Migration(migrations.Migration):
-    initial = True
-    dependencies = [
+    initial: bool = True
+    dependencies: list[tuple[str, str]] = [
         ("dcim", "0001_initial"),
         ("extras", "0001_initial"),
         ("virtualization", "0001_virtualization"),
     ]
-    operations = [
+    operations: list[Operation] = [
         migrations.CreateModel(
             name="MeshNetwork",
             fields=[
