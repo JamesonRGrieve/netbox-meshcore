@@ -77,7 +77,7 @@ class MeshNodeForm(TenancyForm, NetBoxModelForm):
 
     class Meta:
         model: type[MeshNode] = MeshNode
-        fields = (
+        fields: tuple[str, ...] = (
             "name",
             "role",
             "public_key",

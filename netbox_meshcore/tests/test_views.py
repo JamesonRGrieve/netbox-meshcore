@@ -4,27 +4,23 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from importlib import import_module
 from typing import Any
 
+from django.test import TestCase
+from django.urls import reverse
 from netbox_services.orm import manager
+from users.models import User
 
 from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
-_django_test: Any = import_module("django.test")
-_django_urls: Any = import_module("django.urls")
-_TestCase: Any = _django_test.TestCase
-_reverse: Any = _django_urls.reverse
 
-
-class MeshCoreViewsTest(_TestCase):
-    user: Any
+class MeshCoreViewsTest(TestCase):
+    user: User
     objects: dict[str, Any]
 
     @classmethod
     def setUpTestData(cls) -> None:
-        users_mod: Any = import_module("users.models")
-        cls.user = users_mod.User.objects.create_superuser("mc-viewer", "mc@example.com", "pass")
+        cls.user = User.objects.create_superuser("mc-viewer", "mc@example.com", "pass")
         net = manager(MeshNetwork).create(
             name="mc-view",
             region="us_ca",
@@ -56,6 +52,6 @@ class MeshCoreViewsTest(_TestCase):
                 (f"plugins:netbox_meshcore:{name}_delete", {"pk": obj.pk}),
             ):
                 with self.subTest(route=route):
-                    resp = self.client.get(_reverse(route, kwargs=kwargs))
+                    resp = self.client.get(reverse(route, kwargs=kwargs))
                     expected = (200, 302) if route.endswith("_delete") else (200,)
                     self.assertIn(resp.status_code, expected)
