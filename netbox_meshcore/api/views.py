@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from __future__ import annotations
+
 from netbox.api.viewsets import NetBoxModelViewSet
+from rest_framework.serializers import BaseSerializer
 
 from .. import filtersets
 from ..models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
@@ -13,23 +16,23 @@ from .serializers import (
 
 class MeshNetworkViewSet(NetBoxModelViewSet):
     queryset = MeshNetwork.objects.prefetch_related("tags")
-    serializer_class = MeshNetworkSerializer
-    filterset_class = filtersets.MeshNetworkFilterSet
+    serializer_class: type[BaseSerializer] = MeshNetworkSerializer
+    filterset_class: type[filtersets.MeshNetworkFilterSet] = filtersets.MeshNetworkFilterSet
 
 
 class MeshNodeViewSet(NetBoxModelViewSet):
     queryset = MeshNode.objects.prefetch_related("mesh_network", "host_device", "host_vm", "tags")
-    serializer_class = MeshNodeSerializer
-    filterset_class = filtersets.MeshNodeFilterSet
+    serializer_class: type[BaseSerializer] = MeshNodeSerializer
+    filterset_class: type[filtersets.MeshNodeFilterSet] = filtersets.MeshNodeFilterSet
 
 
 class MeshNodeACLEntryViewSet(NetBoxModelViewSet):
     queryset = MeshNodeACLEntry.objects.prefetch_related("node", "tags")
-    serializer_class = MeshNodeACLEntrySerializer
-    filterset_class = filtersets.MeshNodeACLEntryFilterSet
+    serializer_class: type[BaseSerializer] = MeshNodeACLEntrySerializer
+    filterset_class: type[filtersets.MeshNodeACLEntryFilterSet] = filtersets.MeshNodeACLEntryFilterSet
 
 
 class MeshLinkViewSet(NetBoxModelViewSet):
     queryset = MeshLink.objects.prefetch_related("a", "b", "tags")
-    serializer_class = MeshLinkSerializer
-    filterset_class = filtersets.MeshLinkFilterSet
+    serializer_class: type[BaseSerializer] = MeshLinkSerializer
+    filterset_class: type[filtersets.MeshLinkFilterSet] = filtersets.MeshLinkFilterSet

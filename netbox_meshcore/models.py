@@ -35,7 +35,10 @@ from .choices import (
 )
 
 if TYPE_CHECKING:
+    from decimal import Decimal
+
     from dcim.models import Device
+    from tenancy.models import Tenant
     from virtualization.models import VirtualMachine
 
 
@@ -44,15 +47,21 @@ class MeshNetwork(NetBoxModel):
     region / frequency / bandwidth / spreading-factor / coding-rate set. ``frequency`` is the centre
     frequency in MHz; ``bandwidth`` is the channel bandwidth in kHz."""
 
-    name = models.CharField(max_length=100, unique=True)
-    region = models.CharField(max_length=16, choices=MeshRegionChoices)
-    frequency = models.DecimalField(max_digits=9, decimal_places=3, help_text="Centre frequency in MHz (e.g. 869.525).")
-    bandwidth = models.DecimalField(
+    name: models.CharField[str] = models.CharField(max_length=100, unique=True)
+    region: models.CharField[str] = models.CharField(max_length=16, choices=MeshRegionChoices)
+    frequency: models.DecimalField[Decimal] = models.DecimalField(
+        max_digits=9, decimal_places=3, help_text="Centre frequency in MHz (e.g. 869.525)."
+    )
+    bandwidth: models.DecimalField[Decimal] = models.DecimalField(
         max_digits=8, decimal_places=2, help_text="Channel bandwidth in kHz (e.g. 250, 62.5)."
     )
-    spreading_factor = models.PositiveSmallIntegerField(help_text="LoRa spreading factor (SF7-SF12).")
-    coding_rate = models.PositiveSmallIntegerField(help_text="LoRa coding-rate denominator (5-8 for 4/5..4/8).")
-    description = models.CharField(max_length=200, blank=True)
+    spreading_factor: models.PositiveSmallIntegerField[int] = models.PositiveSmallIntegerField(
+        help_text="LoRa spreading factor (SF7-SF12)."
+    )
+    coding_rate: models.PositiveSmallIntegerField[int] = models.PositiveSmallIntegerField(
+        help_text="LoRa coding-rate denominator (5-8 for 4/5..4/8)."
+    )
+    description: models.CharField[str] = models.CharField(max_length=200, blank=True)
 
     class Meta:
         ordering: ClassVar[list[str]] = ["name"]
@@ -78,13 +87,15 @@ class MeshNode(NetBoxModel):
     host_device_id: int | None
     host_vm_id: int | None
 
-    name = models.CharField(max_length=100)
-    role = models.CharField(max_length=16, choices=MeshNodeRoleChoices)
-    public_key = models.CharField(
+    name: models.CharField[str] = models.CharField(max_length=100)
+    role: models.CharField[str] = models.CharField(max_length=16, choices=MeshNodeRoleChoices)
+    public_key: models.CharField[str] = models.CharField(
         max_length=128, unique=True, help_text="Node identity public key (unique across the mesh)."
     )
-    mesh_network = models.ForeignKey(MeshNetwork, on_delete=models.CASCADE, related_name="nodes")
-    tenant = models.ForeignKey(
+    mesh_network: models.ForeignKey[MeshNetwork] = models.ForeignKey(
+        MeshNetwork, on_delete=models.CASCADE, related_name="nodes"
+    )
+    tenant: models.ForeignKey[Tenant | None] = models.ForeignKey(
         to="tenancy.Tenant",
         on_delete=models.PROTECT,
         related_name="meshcore_nodes",
@@ -92,27 +103,31 @@ class MeshNode(NetBoxModel):
         null=True,
         help_text="Owning tenant — the operator or customer this node belongs to.",
     )
-    tx_power = models.IntegerField(help_text="Transmit power in dBm.")
-    advert_interval = models.PositiveIntegerField(
+    tx_power: models.IntegerField[int] = models.IntegerField(help_text="Transmit power in dBm.")
+    advert_interval: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
         null=True, blank=True, help_text="Advertisement broadcast interval in seconds (blank = off/default)."
     )
-    admin_password_ref = models.CharField(
+    admin_password_ref: models.CharField[str | None] = models.CharField(
         max_length=255,
         null=True,
         blank=True,
         validators=[validate_openbao_ref],
         help_text="OpenBao path for the node admin password — NEVER the secret value.",
     )
-    guest_password_ref = models.CharField(
+    guest_password_ref: models.CharField[str | None] = models.CharField(
         max_length=255,
         null=True,
         blank=True,
         validators=[validate_openbao_ref],
         help_text="OpenBao path for the node guest password — NEVER the secret value.",
     )
-    latitude = models.DecimalField(max_digits=8, decimal_places=6, null=True, blank=True, help_text="GPS latitude.")
-    longitude = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True, help_text="GPS longitude.")
-    host_device = models.ForeignKey(
+    latitude: models.DecimalField[Decimal | None] = models.DecimalField(
+        max_digits=8, decimal_places=6, null=True, blank=True, help_text="GPS latitude."
+    )
+    longitude: models.DecimalField[Decimal | None] = models.DecimalField(
+        max_digits=9, decimal_places=6, null=True, blank=True, help_text="GPS longitude."
+    )
+    host_device: models.ForeignKey[Device | None] = models.ForeignKey(
         "dcim.Device",
         on_delete=models.SET_NULL,
         null=True,
@@ -120,7 +135,7 @@ class MeshNode(NetBoxModel):
         related_name="meshcore_nodes",
         help_text="Companion only: the reachable device the gateway is USB/serial-attached to.",
     )
-    host_vm = models.ForeignKey(
+    host_vm: models.ForeignKey[VirtualMachine | None] = models.ForeignKey(
         "virtualization.VirtualMachine",
         on_delete=models.SET_NULL,
         null=True,
@@ -128,127 +143,131 @@ class MeshNode(NetBoxModel):
         related_name="meshcore_nodes",
         help_text="Companion only: the reachable VM the gateway is USB/serial-attached to.",
     )
-    serial_device = models.CharField(
+    serial_device: models.CharField[str] = models.CharField(
         max_length=255, blank=True, help_text="Companion only: serial device path (e.g. /dev/ttyUSB0)."
     )
-    baud = models.PositiveIntegerField(
+    baud: models.PositiveIntegerField[int | None] = models.PositiveIntegerField(
         null=True, blank=True, help_text="Companion only: serial baud rate (e.g. 115200)."
     )
     # --- Repeater / room-server config. Every field is nullable/blank; NULL/"" = UNMANAGED (inherit
     # the firmware default). Meaningful for role in {repeater, room_server} (a companion can carry
     # some too); clean() does NOT hard-forbid them on other roles. Each maps to a MeshCore CLI verb
     # the tofu-meshcore provider realizes from the diff.
-    owner_info = models.CharField(
+    owner_info: models.CharField[str] = models.CharField(
         max_length=255, blank=True, help_text="Free-text owner/contact info — CLI: set owner.info <text>."
     )
-    repeat = models.BooleanField(
+    repeat: models.BooleanField[bool | None] = models.BooleanField(
         null=True, blank=True, help_text="Retransmit flood packets (act as a repeater) — CLI: set repeat <on|off>."
     )
-    flood_advert_interval = models.PositiveSmallIntegerField(
+    flood_advert_interval: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
         validators=[MinValueValidator(3), MaxValueValidator(168)],
         help_text="Flood advertisement interval in hours (3-168) — CLI: set flood.advert.interval <h>.",
     )
-    allow_read_only = models.BooleanField(
+    allow_read_only: models.BooleanField[bool | None] = models.BooleanField(
         null=True, blank=True, help_text="Allow read-only (guest) access — CLI: set allow.read.only <on|off>."
     )
-    rx_boosted_gain = models.BooleanField(
+    rx_boosted_gain: models.BooleanField[bool | None] = models.BooleanField(
         null=True, blank=True, help_text="Enable receiver boosted gain (LNA) — CLI: set radio.rxgain <on|off>."
     )
-    path_hash_mode = models.PositiveSmallIntegerField(
+    path_hash_mode: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
         validators=[MaxValueValidator(2)],
         help_text="Path hashing mode (0-2) — CLI: set path.hash.mode <0-2>.",
     )
-    loop_detect = models.CharField(
+    loop_detect: models.CharField[str | None] = models.CharField(
         max_length=16,
         choices=MeshLoopDetectChoices,
         null=True,
         blank=True,
         help_text="Routing loop-detection aggressiveness — CLI: set loop.detect <off|minimal|moderate|strict>.",
     )
-    tx_delay = models.DecimalField(
+    tx_delay: models.DecimalField[Decimal | None] = models.DecimalField(
         max_digits=6,
         decimal_places=2,
         null=True,
         blank=True,
         help_text="Transmit delay in ms — CLI: set txdelay <v>.",
     )
-    direct_tx_delay = models.DecimalField(
+    direct_tx_delay: models.DecimalField[Decimal | None] = models.DecimalField(
         max_digits=6,
         decimal_places=2,
         null=True,
         blank=True,
         help_text="Direct (unicast) transmit delay in ms — CLI: set direct.txdelay <v>.",
     )
-    rx_delay = models.DecimalField(
+    rx_delay: models.DecimalField[Decimal | None] = models.DecimalField(
         max_digits=6,
         decimal_places=2,
         null=True,
         blank=True,
         help_text="Receive delay in ms — CLI: set rxdelay <v>.",
     )
-    duty_cycle = models.PositiveSmallIntegerField(
+    duty_cycle: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
         validators=[MinValueValidator(1), MaxValueValidator(100)],
         help_text="Airtime duty-cycle cap in percent (1-100) — CLI: set dutycycle <1-100>.",
     )
-    airtime_factor = models.PositiveSmallIntegerField(
+    airtime_factor: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
         validators=[MaxValueValidator(9)],
         help_text="Airtime budget factor (0-9) — CLI: set af <0-9>.",
     )
-    interference_threshold = models.IntegerField(
+    interference_threshold: models.IntegerField[int | None] = models.IntegerField(
         null=True, blank=True, help_text="Interference (CAD/RSSI) threshold — CLI: set int.thresh <v>."
     )
-    agc_reset_interval = models.IntegerField(
+    agc_reset_interval: models.IntegerField[int | None] = models.IntegerField(
         null=True, blank=True, help_text="AGC reset interval — CLI: set agc.reset.interval <v>."
     )
-    multi_acks = models.BooleanField(
+    multi_acks: models.BooleanField[bool | None] = models.BooleanField(
         null=True, blank=True, help_text="Emit multiple acknowledgements — CLI: set multi.acks <0|1>."
     )
-    flood_max = models.PositiveSmallIntegerField(
+    flood_max: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
         validators=[MaxValueValidator(64)],
         help_text="Max flood hop count (0-64) — CLI: set flood.max <0-64>.",
     )
-    flood_max_unscoped = models.PositiveSmallIntegerField(
+    flood_max_unscoped: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
         validators=[MaxValueValidator(64)],
         help_text="Max unscoped flood hop count (0-64) — CLI: set flood.max.unscoped <0-64>.",
     )
-    flood_max_advert = models.PositiveSmallIntegerField(
+    flood_max_advert: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
         validators=[MaxValueValidator(64)],
         help_text="Max advert flood hop count (0-64) — CLI: set flood.max.advert <0-64>.",
     )
-    adc_multiplier = models.DecimalField(
+    adc_multiplier: models.DecimalField[Decimal | None] = models.DecimalField(
         max_digits=8,
         decimal_places=4,
         null=True,
         blank=True,
         help_text="Battery ADC voltage multiplier — CLI: set adc.multiplier <v>.",
     )
-    power_saving = models.BooleanField(
+    power_saving: models.BooleanField[bool | None] = models.BooleanField(
         null=True, blank=True, help_text="Enable power-saving mode — CLI: powersaving <on|off>."
     )
-    gps_enabled = models.BooleanField(null=True, blank=True, help_text="Enable the GPS module — CLI: gps <on|off>.")
-    gps_advert_policy = models.CharField(
+    gps_enabled: models.BooleanField[bool | None] = models.BooleanField(
+        null=True, blank=True, help_text="Enable the GPS module — CLI: gps <on|off>."
+    )
+    gps_advert_policy: models.CharField[str | None] = models.CharField(
         max_length=16,
         choices=MeshGpsAdvertChoices,
         null=True,
         blank=True,
         help_text="GPS location advertisement policy — CLI: gps advert <none|share|prefs>.",
     )
-    home_region = models.CharField(max_length=64, blank=True, help_text="Home region name — CLI: region home <name>.")
-    default_region = models.CharField(
+    home_region: models.CharField[str] = models.CharField(
+        max_length=64, blank=True, help_text="Home region name — CLI: region home <name>."
+    )
+    default_region: models.CharField[str] = models.CharField(
         max_length=64,
         blank=True,
         help_text="Default region name (blank = null) — CLI: region default <name|null>.",
@@ -296,13 +315,17 @@ class MeshLink(NetBoxModel):
     a_id: int
     b_id: int
 
-    a = models.ForeignKey(MeshNode, on_delete=models.CASCADE, related_name="links_a")
-    b = models.ForeignKey(MeshNode, on_delete=models.CASCADE, related_name="links_b")
-    snr = models.DecimalField(
+    a: models.ForeignKey[MeshNode] = models.ForeignKey(MeshNode, on_delete=models.CASCADE, related_name="links_a")
+    b: models.ForeignKey[MeshNode] = models.ForeignKey(MeshNode, on_delete=models.CASCADE, related_name="links_b")
+    snr: models.DecimalField[Decimal | None] = models.DecimalField(
         max_digits=5, decimal_places=2, null=True, blank=True, help_text="Signal-to-noise ratio in dB."
     )
-    rssi = models.IntegerField(null=True, blank=True, help_text="Received signal strength in dBm.")
-    hops = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Hop count on this edge.")
+    rssi: models.IntegerField[int | None] = models.IntegerField(
+        null=True, blank=True, help_text="Received signal strength in dBm."
+    )
+    hops: models.PositiveSmallIntegerField[int | None] = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Hop count on this edge."
+    )
 
     class Meta:
         ordering: ClassVar[list[str]] = ["a", "b"]
@@ -328,11 +351,13 @@ class MeshNodeACLEntry(NetBoxModel):
 
     node_id: int
 
-    node = models.ForeignKey(MeshNode, on_delete=models.CASCADE, related_name="acl_entries")
-    subject_public_key = models.CharField(
+    node: models.ForeignKey[MeshNode] = models.ForeignKey(
+        MeshNode, on_delete=models.CASCADE, related_name="acl_entries"
+    )
+    subject_public_key: models.CharField[str] = models.CharField(
         max_length=128, help_text="Public key of the subject this permission is granted to."
     )
-    permission = models.CharField(
+    permission: models.CharField[str] = models.CharField(
         max_length=16,
         choices=MeshACLPermChoices,
         help_text="Permission level — CLI: setperm <pubkey> <0-3> (guest/read_only/read_write/admin).",

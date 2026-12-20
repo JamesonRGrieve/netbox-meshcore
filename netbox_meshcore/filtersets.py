@@ -25,35 +25,37 @@ if TYPE_CHECKING:
 
 
 class MeshNetworkFilterSet(NetBoxModelFilterSet):
-    region = django_filters.MultipleChoiceFilter(choices=MeshRegionChoices)
+    region: django_filters.MultipleChoiceFilter = django_filters.MultipleChoiceFilter(choices=MeshRegionChoices)
 
     class Meta:
-        model = MeshNetwork
-        fields = ("id", "name", "frequency", "bandwidth", "spreading_factor", "coding_rate")
+        model: type[MeshNetwork] = MeshNetwork
+        fields: tuple[str, ...] = ("id", "name", "frequency", "bandwidth", "spreading_factor", "coding_rate")
 
     def search(self, queryset: QuerySet[MeshNetwork], name: str, value: str) -> QuerySet[MeshNetwork]:
         return queryset.filter(Q(name__icontains=value) | Q(description__icontains=value))
 
 
 class MeshNodeFilterSet(TenancyFilterSet, NetBoxModelFilterSet):
-    role = django_filters.MultipleChoiceFilter(choices=MeshNodeRoleChoices)
-    mesh_network_id = django_filters.ModelMultipleChoiceFilter(
+    role: django_filters.MultipleChoiceFilter = django_filters.MultipleChoiceFilter(choices=MeshNodeRoleChoices)
+    mesh_network_id: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
         field_name="mesh_network", queryset=MeshNetwork.objects.all(), label="Mesh network (ID)"
     )
-    mesh_network = django_filters.ModelMultipleChoiceFilter(
+    mesh_network: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
         field_name="mesh_network__name",
         to_field_name="name",
         queryset=MeshNetwork.objects.all(),
         label="Mesh network (name)",
     )
-    region = django_filters.MultipleChoiceFilter(
+    region: django_filters.MultipleChoiceFilter = django_filters.MultipleChoiceFilter(
         field_name="mesh_network__region", choices=MeshRegionChoices, label="Region"
     )
-    loop_detect = django_filters.MultipleChoiceFilter(choices=MeshLoopDetectChoices)
+    loop_detect: django_filters.MultipleChoiceFilter = django_filters.MultipleChoiceFilter(
+        choices=MeshLoopDetectChoices
+    )
 
     class Meta:
-        model = MeshNode
-        fields = (
+        model: type[MeshNode] = MeshNode
+        fields: tuple[str, ...] = (
             "id",
             "name",
             "public_key",
@@ -81,30 +83,30 @@ class MeshNodeFilterSet(TenancyFilterSet, NetBoxModelFilterSet):
 
 
 class MeshNodeACLEntryFilterSet(NetBoxModelFilterSet):
-    node_id = django_filters.ModelMultipleChoiceFilter(
+    node_id: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
         field_name="node", queryset=MeshNode.objects.all(), label="Node (ID)"
     )
-    permission = django_filters.MultipleChoiceFilter(choices=MeshACLPermChoices)
+    permission: django_filters.MultipleChoiceFilter = django_filters.MultipleChoiceFilter(choices=MeshACLPermChoices)
 
     class Meta:
-        model = MeshNodeACLEntry
-        fields = ("id", "subject_public_key")
+        model: type[MeshNodeACLEntry] = MeshNodeACLEntry
+        fields: tuple[str, ...] = ("id", "subject_public_key")
 
     def search(self, queryset: QuerySet[MeshNodeACLEntry], name: str, value: str) -> QuerySet[MeshNodeACLEntry]:
         return queryset.filter(Q(subject_public_key__icontains=value) | Q(node__name__icontains=value))
 
 
 class MeshLinkFilterSet(NetBoxModelFilterSet):
-    a_id = django_filters.ModelMultipleChoiceFilter(
+    a_id: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
         field_name="a", queryset=MeshNode.objects.all(), label="Node A (ID)"
     )
-    b_id = django_filters.ModelMultipleChoiceFilter(
+    b_id: django_filters.ModelMultipleChoiceFilter = django_filters.ModelMultipleChoiceFilter(
         field_name="b", queryset=MeshNode.objects.all(), label="Node B (ID)"
     )
 
     class Meta:
-        model = MeshLink
-        fields = ("id", "snr", "rssi", "hops")
+        model: type[MeshLink] = MeshLink
+        fields: tuple[str, ...] = ("id", "snr", "rssi", "hops")
 
     def search(self, queryset: QuerySet[MeshLink], name: str, value: str) -> QuerySet[MeshLink]:
         return queryset.filter(Q(a__name__icontains=value) | Q(b__name__icontains=value))

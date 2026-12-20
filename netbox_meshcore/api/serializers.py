@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from __future__ import annotations
+
+from typing import Any
+
 from dcim.api.serializers import DeviceSerializer
 from netbox.api.serializers import NetBoxModelSerializer
 from rest_framework import serializers
@@ -9,11 +13,11 @@ from ..models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
 
 class MeshNetworkSerializer(NetBoxModelSerializer):
-    url = serializers.HyperlinkedIdentityField(view_name="plugins-api:netbox_meshcore-api:meshnetwork-detail")
+    url: Any = serializers.HyperlinkedIdentityField(view_name="plugins-api:netbox_meshcore-api:meshnetwork-detail")
 
     class Meta:
-        model = MeshNetwork
-        fields = (
+        model: type[MeshNetwork] = MeshNetwork
+        fields: tuple[str, ...] = (
             "id",
             "url",
             "display",
@@ -29,19 +33,19 @@ class MeshNetworkSerializer(NetBoxModelSerializer):
             "created",
             "last_updated",
         )
-        brief_fields = ("id", "url", "display", "name", "region")
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "name", "region")
 
 
 class MeshNodeSerializer(NetBoxModelSerializer):
-    url = serializers.HyperlinkedIdentityField(view_name="plugins-api:netbox_meshcore-api:meshnode-detail")
-    mesh_network = MeshNetworkSerializer(nested=True)
-    tenant = TenantSerializer(nested=True, required=False, allow_null=True)
-    host_device = DeviceSerializer(nested=True, required=False, allow_null=True)
-    host_vm = VirtualMachineSerializer(nested=True, required=False, allow_null=True)
+    url: Any = serializers.HyperlinkedIdentityField(view_name="plugins-api:netbox_meshcore-api:meshnode-detail")
+    mesh_network: MeshNetworkSerializer = MeshNetworkSerializer(nested=True)
+    tenant: TenantSerializer = TenantSerializer(nested=True, required=False, allow_null=True)
+    host_device: DeviceSerializer = DeviceSerializer(nested=True, required=False, allow_null=True)
+    host_vm: VirtualMachineSerializer = VirtualMachineSerializer(nested=True, required=False, allow_null=True)
 
     class Meta:
-        model = MeshNode
-        fields = (
+        model: type[MeshNode] = MeshNode
+        fields: tuple[str, ...] = (
             "id",
             "url",
             "display",
@@ -89,16 +93,16 @@ class MeshNodeSerializer(NetBoxModelSerializer):
             "created",
             "last_updated",
         )
-        brief_fields = ("id", "url", "display", "name", "role", "public_key")
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "name", "role", "public_key")
 
 
 class MeshNodeACLEntrySerializer(NetBoxModelSerializer):
-    url = serializers.HyperlinkedIdentityField(view_name="plugins-api:netbox_meshcore-api:meshnodeaclentry-detail")
-    node = MeshNodeSerializer(nested=True)
+    url: Any = serializers.HyperlinkedIdentityField(view_name="plugins-api:netbox_meshcore-api:meshnodeaclentry-detail")
+    node: MeshNodeSerializer = MeshNodeSerializer(nested=True)
 
     class Meta:
-        model = MeshNodeACLEntry
-        fields = (
+        model: type[MeshNodeACLEntry] = MeshNodeACLEntry
+        fields: tuple[str, ...] = (
             "id",
             "url",
             "display",
@@ -110,17 +114,17 @@ class MeshNodeACLEntrySerializer(NetBoxModelSerializer):
             "created",
             "last_updated",
         )
-        brief_fields = ("id", "url", "display", "node", "subject_public_key", "permission")
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "node", "subject_public_key", "permission")
 
 
 class MeshLinkSerializer(NetBoxModelSerializer):
-    url = serializers.HyperlinkedIdentityField(view_name="plugins-api:netbox_meshcore-api:meshlink-detail")
-    a = MeshNodeSerializer(nested=True)
-    b = MeshNodeSerializer(nested=True)
+    url: Any = serializers.HyperlinkedIdentityField(view_name="plugins-api:netbox_meshcore-api:meshlink-detail")
+    a: MeshNodeSerializer = MeshNodeSerializer(nested=True)
+    b: MeshNodeSerializer = MeshNodeSerializer(nested=True)
 
     class Meta:
-        model = MeshLink
-        fields = (
+        model: type[MeshLink] = MeshLink
+        fields: tuple[str, ...] = (
             "id",
             "url",
             "display",
@@ -134,4 +138,4 @@ class MeshLinkSerializer(NetBoxModelSerializer):
             "created",
             "last_updated",
         )
-        brief_fields = ("id", "url", "display", "a", "b")
+        brief_fields: tuple[str, ...] = ("id", "url", "display", "a", "b")

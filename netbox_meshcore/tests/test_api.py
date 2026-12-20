@@ -5,10 +5,13 @@ Composes the explicit CRUD mixins (no GraphQL type shipped yet). MeshNode create
 non-companion roles so the companion host/serial gate does not require a device; MeshLink needs a
 distinct (a, b) pair per row (the pair is unique)."""
 
+from __future__ import annotations
+
 import unittest
 from decimal import Decimal
 from typing import Any, ClassVar
 
+from django.db.models import Model
 from tenancy.models import Tenant
 from utilities.testing import APIViewTestCases
 
@@ -51,7 +54,7 @@ def _node(net: MeshNetwork, name: str, role: str = MeshNodeRoleChoices.CLIENT) -
 
 
 class MeshNetworkAPITest(_CRUD):
-    model = MeshNetwork
+    model: type[Model] = MeshNetwork
     brief_fields: ClassVar[Any] = ["display", "id", "name", "region", "url"]
     bulk_update_data: ClassVar[Any] = {"description": "updated"}
 
@@ -88,7 +91,7 @@ class MeshNetworkAPITest(_CRUD):
 
 
 class MeshNodeAPITest(_CRUD):
-    model = MeshNode
+    model: type[Model] = MeshNode
     brief_fields: ClassVar[Any] = ["display", "id", "name", "public_key", "role", "url"]
     bulk_update_data: ClassVar[Any] = {"tx_power": 20}
 
@@ -173,7 +176,7 @@ class MeshNodeAPITest(_CRUD):
 
 
 class MeshNodeACLEntryAPITest(_CRUD):
-    model = MeshNodeACLEntry
+    model: type[Model] = MeshNodeACLEntry
     brief_fields: ClassVar[Any] = ["display", "id", "node", "permission", "subject_public_key", "url"]
     bulk_update_data: ClassVar[Any] = {"permission": MeshACLPermChoices.ADMIN}
 
@@ -193,7 +196,7 @@ class MeshNodeACLEntryAPITest(_CRUD):
 
 
 class MeshLinkAPITest(_CRUD):
-    model = MeshLink
+    model: type[Model] = MeshLink
     brief_fields: ClassVar[Any] = ["a", "b", "display", "id", "url"]
     bulk_update_data: ClassVar[Any] = {"hops": 2}
 

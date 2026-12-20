@@ -1,19 +1,28 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import django_tables2 as tables
 from netbox.tables import NetBoxTable, columns
 from tenancy.tables import TenantColumn
 
 from .models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+
+    from django.db.models import Model
+
 
 class MeshNetworkTable(NetBoxTable):
-    name = tables.Column(linkify=True)
-    region = columns.ChoiceFieldColumn()
-    tags = columns.TagColumn(url_name="plugins:netbox_meshcore:meshnetwork_list")
+    name: tables.Column = tables.Column(linkify=True)
+    region: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_meshcore:meshnetwork_list")
 
     class Meta(NetBoxTable.Meta):
-        model = MeshNetwork
-        fields = (
+        model: type[Model] = MeshNetwork
+        fields: Sequence[str] = (
             "pk",
             "id",
             "name",
@@ -27,21 +36,28 @@ class MeshNetworkTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns = ("name", "region", "frequency", "bandwidth", "spreading_factor", "coding_rate")
+        default_columns: Sequence[str] = (
+            "name",
+            "region",
+            "frequency",
+            "bandwidth",
+            "spreading_factor",
+            "coding_rate",
+        )
 
 
 class MeshNodeTable(NetBoxTable):
-    name = tables.Column(linkify=True)
-    role = columns.ChoiceFieldColumn()
-    mesh_network = tables.Column(linkify=True)
-    tenant = TenantColumn()
-    host_device = tables.Column(linkify=True)
-    host_vm = tables.Column(linkify=True)
-    tags = columns.TagColumn(url_name="plugins:netbox_meshcore:meshnode_list")
+    name: tables.Column = tables.Column(linkify=True)
+    role: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
+    mesh_network: tables.Column = tables.Column(linkify=True)
+    tenant: TenantColumn = TenantColumn()
+    host_device: tables.Column = tables.Column(linkify=True)
+    host_vm: tables.Column = tables.Column(linkify=True)
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_meshcore:meshnode_list")
 
     class Meta(NetBoxTable.Meta):
-        model = MeshNode
-        fields = (
+        model: type[Model] = MeshNode
+        fields: Sequence[str] = (
             "pk",
             "id",
             "name",
@@ -61,27 +77,44 @@ class MeshNodeTable(NetBoxTable):
             "created",
             "last_updated",
         )
-        default_columns = ("name", "role", "mesh_network", "tenant", "public_key", "host_device", "host_vm")
+        default_columns: Sequence[str] = (
+            "name",
+            "role",
+            "mesh_network",
+            "tenant",
+            "public_key",
+            "host_device",
+            "host_vm",
+        )
 
 
 class MeshNodeACLEntryTable(NetBoxTable):
-    node = tables.Column(linkify=True)
-    subject_public_key = tables.Column(linkify=True)
-    permission = columns.ChoiceFieldColumn()
-    tags = columns.TagColumn(url_name="plugins:netbox_meshcore:meshnodeaclentry_list")
+    node: tables.Column = tables.Column(linkify=True)
+    subject_public_key: tables.Column = tables.Column(linkify=True)
+    permission: columns.ChoiceFieldColumn = columns.ChoiceFieldColumn()
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_meshcore:meshnodeaclentry_list")
 
     class Meta(NetBoxTable.Meta):
-        model = MeshNodeACLEntry
-        fields = ("pk", "id", "node", "subject_public_key", "permission", "tags", "created", "last_updated")
-        default_columns = ("node", "subject_public_key", "permission")
+        model: type[Model] = MeshNodeACLEntry
+        fields: Sequence[str] = (
+            "pk",
+            "id",
+            "node",
+            "subject_public_key",
+            "permission",
+            "tags",
+            "created",
+            "last_updated",
+        )
+        default_columns: Sequence[str] = ("node", "subject_public_key", "permission")
 
 
 class MeshLinkTable(NetBoxTable):
-    a = tables.Column(linkify=True)
-    b = tables.Column(linkify=True)
-    tags = columns.TagColumn(url_name="plugins:netbox_meshcore:meshlink_list")
+    a: tables.Column = tables.Column(linkify=True)
+    b: tables.Column = tables.Column(linkify=True)
+    tags: columns.TagColumn = columns.TagColumn(url_name="plugins:netbox_meshcore:meshlink_list")
 
     class Meta(NetBoxTable.Meta):
-        model = MeshLink
-        fields = ("pk", "id", "a", "b", "snr", "rssi", "hops", "tags", "created", "last_updated")
-        default_columns = ("a", "b", "snr", "rssi", "hops")
+        model: type[Model] = MeshLink
+        fields: Sequence[str] = ("pk", "id", "a", "b", "snr", "rssi", "hops", "tags", "created", "last_updated")
+        default_columns: Sequence[str] = ("a", "b", "snr", "rssi", "hops")
