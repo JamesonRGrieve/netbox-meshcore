@@ -95,6 +95,7 @@ class MeshNode(NetBoxModel):
     mesh_network: models.ForeignKey[MeshNetwork] = models.ForeignKey(
         MeshNetwork, on_delete=models.CASCADE, related_name="nodes"
     )
+    mesh_network_id: int
     tenant: models.ForeignKey[Tenant | None] = models.ForeignKey(
         to="tenancy.Tenant",
         on_delete=models.PROTECT,
