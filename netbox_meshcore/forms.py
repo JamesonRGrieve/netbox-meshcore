@@ -42,7 +42,7 @@ _MESHNODE_CONFIG_FIELDS = [
 
 
 class MeshNetworkForm(NetBoxModelForm):
-    fieldsets = (
+    fieldsets: tuple[FieldSet, ...] = (
         FieldSet("name", "region", "description", name="Network"),
         FieldSet("frequency", "bandwidth", "spreading_factor", "coding_rate", name="Radio plan"),
     )
@@ -66,7 +66,7 @@ class MeshNodeForm(TenancyForm, NetBoxModelForm):
     host_device: DynamicModelChoiceField = DynamicModelChoiceField(queryset=Device.objects.all(), required=False)
     host_vm: DynamicModelChoiceField = DynamicModelChoiceField(queryset=VirtualMachine.objects.all(), required=False)
 
-    fieldsets = (
+    fieldsets: tuple[FieldSet, ...] = (
         FieldSet("name", "role", "public_key", "mesh_network", name="Node"),
         FieldSet("tenant_group", "tenant", name="Tenancy"),
         FieldSet("tx_power", "advert_interval", "latitude", "longitude", name="Radio / position"),
@@ -101,7 +101,7 @@ class MeshNodeForm(TenancyForm, NetBoxModelForm):
 class MeshNodeACLEntryForm(NetBoxModelForm):
     node: DynamicModelChoiceField = DynamicModelChoiceField(queryset=MeshNode.objects.all())
 
-    fieldsets = (FieldSet("node", "subject_public_key", "permission", name="ACL entry"),)
+    fieldsets: tuple[FieldSet, ...] = (FieldSet("node", "subject_public_key", "permission", name="ACL entry"),)
 
     class Meta:
         model: type[MeshNodeACLEntry] = MeshNodeACLEntry
@@ -112,7 +112,7 @@ class MeshLinkForm(NetBoxModelForm):
     a: DynamicModelChoiceField = DynamicModelChoiceField(queryset=MeshNode.objects.all())
     b: DynamicModelChoiceField = DynamicModelChoiceField(queryset=MeshNode.objects.all())
 
-    fieldsets = (FieldSet("a", "b", "snr", "rssi", "hops", name="Observed link"),)
+    fieldsets: tuple[FieldSet, ...] = (FieldSet("a", "b", "snr", "rssi", "hops", name="Observed link"),)
 
     class Meta:
         model: type[MeshLink] = MeshLink

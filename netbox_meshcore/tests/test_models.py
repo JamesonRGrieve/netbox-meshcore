@@ -63,6 +63,8 @@ class MeshNetworkModelTest(TestCase):
 
 
 class MeshNodeModelTest(TestCase):
+    net: MeshNetwork
+
     @classmethod
     def setUpTestData(cls) -> None:
         cls.net = make_network("nodes-net")
@@ -279,6 +281,9 @@ class MeshNodeModelTest(TestCase):
 
 
 class MeshNodeACLEntryModelTest(TestCase):
+    net: MeshNetwork
+    node: MeshNode
+
     @classmethod
     def setUpTestData(cls) -> None:
         cls.net = make_network("acl-net")
@@ -330,6 +335,10 @@ class MeshNodeACLEntryModelTest(TestCase):
 
 
 class MeshLinkModelTest(TestCase):
+    net: MeshNetwork
+    a: MeshNode
+    b: MeshNode
+
     @classmethod
     def setUpTestData(cls) -> None:
         cls.net = make_network("link-net")

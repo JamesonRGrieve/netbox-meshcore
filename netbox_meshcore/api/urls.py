@@ -5,7 +5,7 @@ from . import views
 
 app_name = "netbox_meshcore"
 
-router = NetBoxRouter()
+router: NetBoxRouter = NetBoxRouter()
 router.register("mesh-networks", views.MeshNetworkViewSet)
 router.register("mesh-nodes", views.MeshNodeViewSet)
 router.register("mesh-node-acl-entries", views.MeshNodeACLEntryViewSet)

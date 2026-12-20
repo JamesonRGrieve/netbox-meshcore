@@ -17,7 +17,7 @@ SECRET POLICY: an admin/guest password is NEVER a field here. ``MeshNode.admin_p
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, ClassVar
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -287,7 +287,7 @@ class MeshNode(NetBoxModel):
         return MeshNodeRoleChoices.colors.get(self.role)
 
     @property
-    def host(self) -> Device | VirtualMachine | None:
+    def host(self) -> Any:
         """The reachable machine hosting a companion gateway — the device or the VM, if set."""
         return self.host_device or self.host_vm
 
@@ -330,7 +330,9 @@ class MeshLink(NetBoxModel):
     class Meta:
         ordering: ClassVar[list[str]] = ["a", "b"]
         verbose_name = "Mesh Link"
-        constraints = (models.UniqueConstraint(fields=["a", "b"], name="netbox_meshcore_meshlink_unique_a_b"),)
+        constraints: tuple[models.UniqueConstraint, ...] = (
+            models.UniqueConstraint(fields=["a", "b"], name="netbox_meshcore_meshlink_unique_a_b"),
+        )
 
     def __str__(self) -> str:
         return f"{self.a.name} <-> {self.b.name}"
@@ -367,7 +369,7 @@ class MeshNodeACLEntry(NetBoxModel):
         ordering: ClassVar[list[str]] = ["node", "subject_public_key"]
         verbose_name = "Mesh Node ACL Entry"
         verbose_name_plural = "Mesh Node ACL Entries"
-        constraints = (
+        constraints: tuple[models.UniqueConstraint, ...] = (
             models.UniqueConstraint(
                 fields=["node", "subject_public_key"],
                 name="netbox_meshcore_meshnodeaclentry_unique_node_subject",

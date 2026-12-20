@@ -54,6 +54,8 @@ def _node(net: MeshNetwork, name: str, role: str = MeshNodeRoleChoices.CLIENT) -
 
 
 class MeshNetworkAPITest(_CRUD):
+    create_data: ClassVar[list[dict[str, Any]]]
+
     model: type[Model] = MeshNetwork
     brief_fields: ClassVar[Any] = ["display", "id", "name", "region", "url"]
     bulk_update_data: ClassVar[Any] = {"description": "updated"}
@@ -91,6 +93,9 @@ class MeshNetworkAPITest(_CRUD):
 
 
 class MeshNodeAPITest(_CRUD):
+    tenant: Tenant
+    create_data: ClassVar[list[dict[str, Any]]]
+
     model: type[Model] = MeshNode
     brief_fields: ClassVar[Any] = ["display", "id", "name", "public_key", "role", "url"]
     bulk_update_data: ClassVar[Any] = {"tx_power": 20}
@@ -176,6 +181,8 @@ class MeshNodeAPITest(_CRUD):
 
 
 class MeshNodeACLEntryAPITest(_CRUD):
+    create_data: ClassVar[list[dict[str, Any]]]
+
     model: type[Model] = MeshNodeACLEntry
     brief_fields: ClassVar[Any] = ["display", "id", "node", "permission", "subject_public_key", "url"]
     bulk_update_data: ClassVar[Any] = {"permission": MeshACLPermChoices.ADMIN}
@@ -196,6 +203,8 @@ class MeshNodeACLEntryAPITest(_CRUD):
 
 
 class MeshLinkAPITest(_CRUD):
+    create_data: ClassVar[list[dict[str, Any]]]
+
     model: type[Model] = MeshLink
     brief_fields: ClassVar[Any] = ["a", "b", "display", "id", "url"]
     bulk_update_data: ClassVar[Any] = {"hops": 2}

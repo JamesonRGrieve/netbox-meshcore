@@ -2,7 +2,14 @@
 """Choice sets for the MeshCore models. Region values match the MeshCore/LoRaWAN regional band
 tokens; node-role values match the MeshCore firmware role names verbatim."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, ClassVar
+
 from utilities.choices import ChoiceSet
+
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
 
 class MeshRegionChoices(ChoiceSet):
@@ -14,7 +21,7 @@ class MeshRegionChoices(ChoiceSet):
     AU_915 = "AU_915"
     AS_923 = "AS_923"
     IN_865 = "IN_865"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (EU_868, "EU 868 MHz", "blue"),
         (US_915, "US 915 MHz", "green"),
         (AU_915, "AU 915 MHz", "teal"),
@@ -33,7 +40,7 @@ class MeshNodeRoleChoices(ChoiceSet):
     REPEATER = "repeater"
     ROOM_SERVER = "room_server"
     CLIENT = "client"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (COMPANION, "Companion", "green"),
         (REPEATER, "Repeater", "blue"),
         (ROOM_SERVER, "Room Server", "purple"),
@@ -49,7 +56,7 @@ class MeshLoopDetectChoices(ChoiceSet):
     MINIMAL = "minimal"
     MODERATE = "moderate"
     STRICT = "strict"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (OFF, "Off", "gray"),
         (MINIMAL, "Minimal", "blue"),
         (MODERATE, "Moderate", "orange"),
@@ -64,7 +71,7 @@ class MeshGpsAdvertChoices(ChoiceSet):
     NONE = "none"
     SHARE = "share"
     PREFS = "prefs"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (NONE, "None", "gray"),
         (SHARE, "Share", "green"),
         (PREFS, "Prefs", "blue"),
@@ -80,7 +87,7 @@ class MeshACLPermChoices(ChoiceSet):
     READ_ONLY = "read_only"
     READ_WRITE = "read_write"
     ADMIN = "admin"
-    CHOICES = (
+    CHOICES: ClassVar[Sequence[tuple[Any, ...]]] = (
         (GUEST, "Guest", "gray"),
         (READ_ONLY, "Read-only", "blue"),
         (READ_WRITE, "Read-write", "green"),

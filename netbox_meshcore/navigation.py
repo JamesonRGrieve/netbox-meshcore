@@ -10,7 +10,7 @@ def _item(model: str, label: str) -> PluginMenuItem:
     )
 
 
-menu = PluginMenu(
+menu: PluginMenu = PluginMenu(
     label="MeshCore",
     groups=(
         ("Mesh", (_item("meshnetwork", "Mesh Networks"), _item("meshnode", "Mesh Nodes"))),

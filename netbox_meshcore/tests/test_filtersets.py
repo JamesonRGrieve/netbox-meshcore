@@ -2,6 +2,10 @@
 """FilterSet tests against a real DB (no mocks): choice filters, FK-id scoping, region-through-node,
 and search()."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from django.test import TestCase
 from tenancy.models import Tenant
 
@@ -18,6 +22,9 @@ from netbox_meshcore.filtersets import (
     MeshNodeFilterSet,
 )
 from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
+
+if TYPE_CHECKING:
+    from utilities.querysets import RestrictedQuerySet
 
 
 def _network(name: str, region: str = MeshRegionChoices.EU_868) -> MeshNetwork:
@@ -36,7 +43,10 @@ def _node(net: MeshNetwork, name: str, role: str = MeshNodeRoleChoices.CLIENT) -
 
 
 class MeshNetworkFilterSetTest(TestCase):
-    queryset = MeshNetwork.objects.all()
+    eu: MeshNetwork
+    us: MeshNetwork
+
+    queryset: RestrictedQuerySet[MeshNetwork, MeshNetwork] = MeshNetwork.objects.all()
 
     @classmethod
     def setUpTestData(cls) -> None:
@@ -51,6 +61,14 @@ class MeshNetworkFilterSetTest(TestCase):
 
 
 class MeshNodeFilterSetTest(TestCase):
+    eu: MeshNetwork
+    us: MeshNetwork
+    operator: Tenant
+    customer: Tenant
+    c1: MeshNode
+    c2: MeshNode
+    c3: MeshNode
+
     @classmethod
     def setUpTestData(cls) -> None:
         cls.eu = _network("n-eu", MeshRegionChoices.EU_868)
@@ -94,6 +112,10 @@ class MeshNodeFilterSetTest(TestCase):
 
 
 class MeshNodeACLEntryFilterSetTest(TestCase):
+    net: MeshNetwork
+    n1: MeshNode
+    n2: MeshNode
+
     @classmethod
     def setUpTestData(cls) -> None:
         cls.net = _network("acl-net")
@@ -127,6 +149,11 @@ class MeshNodeACLEntryFilterSetTest(TestCase):
 
 
 class MeshLinkFilterSetTest(TestCase):
+    net: MeshNetwork
+    a: MeshNode
+    b: MeshNode
+    c: MeshNode
+
     @classmethod
     def setUpTestData(cls) -> None:
         cls.net = _network("l-net")
