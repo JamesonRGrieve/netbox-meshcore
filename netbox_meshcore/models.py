@@ -15,7 +15,9 @@ SECRET POLICY: an admin/guest password is NEVER a field here. ``MeshNode.admin_p
 (a ref must contain ``/`` and never ``://`` or ``@``). The secret value stays in OpenBao.
 """
 
-from typing import ClassVar
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, ClassVar
 
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -31,6 +33,10 @@ from .choices import (
     MeshNodeRoleChoices,
     MeshRegionChoices,
 )
+
+if TYPE_CHECKING:
+    from dcim.models import Device
+    from virtualization.models import VirtualMachine
 
 
 class MeshNetwork(NetBoxModel):
@@ -52,13 +58,13 @@ class MeshNetwork(NetBoxModel):
         ordering: ClassVar[list[str]] = ["name"]
         verbose_name = "Mesh Network"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.name
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_meshcore:meshnetwork", args=[self.pk])
 
-    def get_region_color(self):
+    def get_region_color(self) -> str | None:
         return MeshRegionChoices.colors.get(self.region)
 
 
@@ -68,6 +74,9 @@ class MeshNode(NetBoxModel):
     plus ``serial_device`` and ``baud``; every other role forbids those host/serial fields
     (enforced by :meth:`clean`). ``admin_password_ref`` / ``guest_password_ref`` are OpenBao PATHs,
     never values."""
+
+    host_device_id: int | None
+    host_vm_id: int | None
 
     name = models.CharField(max_length=100)
     role = models.CharField(max_length=16, choices=MeshNodeRoleChoices)
@@ -249,21 +258,21 @@ class MeshNode(NetBoxModel):
         ordering: ClassVar[list[str]] = ["mesh_network", "name"]
         verbose_name = "Mesh Node"
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.name} ({self.role})"
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_meshcore:meshnode", args=[self.pk])
 
-    def get_role_color(self):
+    def get_role_color(self) -> str | None:
         return MeshNodeRoleChoices.colors.get(self.role)
 
     @property
-    def host(self):
+    def host(self) -> Device | VirtualMachine | None:
         """The reachable machine hosting a companion gateway — the device or the VM, if set."""
         return self.host_device or self.host_vm
 
-    def clean(self):
+    def clean(self) -> None:
         super().clean()
         has_host = bool(self.host_device_id) or bool(self.host_vm_id)
         both_hosts = bool(self.host_device_id) and bool(self.host_vm_id)
@@ -284,6 +293,9 @@ class MeshLink(NetBoxModel):
     are the last observed link metrics. A link cannot connect a node to itself (:meth:`clean`), and
     the ``(a, b)`` pair is unique."""
 
+    a_id: int
+    b_id: int
+
     a = models.ForeignKey(MeshNode, on_delete=models.CASCADE, related_name="links_a")
     b = models.ForeignKey(MeshNode, on_delete=models.CASCADE, related_name="links_b")
     snr = models.DecimalField(
@@ -297,13 +309,13 @@ class MeshLink(NetBoxModel):
         verbose_name = "Mesh Link"
         constraints = (models.UniqueConstraint(fields=["a", "b"], name="netbox_meshcore_meshlink_unique_a_b"),)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.a.name} <-> {self.b.name}"
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_meshcore:meshlink", args=[self.pk])
 
-    def clean(self):
+    def clean(self) -> None:
         super().clean()
         if self.a_id and self.b_id and self.a_id == self.b_id:
             raise ValidationError("A mesh link cannot connect a node to itself.")
@@ -313,6 +325,8 @@ class MeshNodeACLEntry(NetBoxModel):
     """One access-control entry on a node's ACL: a subject public key granted a permission level.
     Realized by the repeater CLI ``setperm <subject_public_key> <0-3>``. The ``(node, subject)`` pair
     is unique, and :meth:`clean` rejects granting a permission to the node's own ``public_key``."""
+
+    node_id: int
 
     node = models.ForeignKey(MeshNode, on_delete=models.CASCADE, related_name="acl_entries")
     subject_public_key = models.CharField(
@@ -335,16 +349,16 @@ class MeshNodeACLEntry(NetBoxModel):
             ),
         )
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"{self.node.name}: {self.subject_public_key} ({self.permission})"
 
-    def get_absolute_url(self):
+    def get_absolute_url(self) -> str:
         return reverse("plugins:netbox_meshcore:meshnodeaclentry", args=[self.pk])
 
-    def get_permission_color(self):
+    def get_permission_color(self) -> str | None:
         return MeshACLPermChoices.colors.get(self.permission)
 
-    def clean(self):
+    def clean(self) -> None:
         super().clean()
         if self.node_id and self.subject_public_key and self.subject_public_key == self.node.public_key:
             raise ValidationError(

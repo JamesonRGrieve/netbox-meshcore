@@ -1,4 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import django_filters
 from django.db.models import Q
 from netbox.filtersets import NetBoxModelFilterSet
@@ -12,6 +16,9 @@ from .choices import (
 )
 from .models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
+if TYPE_CHECKING:
+    from django.db.models import QuerySet
+
 # Explicit FK filters: django-filter does NOT derive `<fk>_id` from a bare FK in Meta.fields, so a
 # `?mesh_network_id=` would be silently ignored. NetBox convention is `<fk>_id` (by PK) + `<fk>`
 # (by name).
@@ -24,7 +31,7 @@ class MeshNetworkFilterSet(NetBoxModelFilterSet):
         model = MeshNetwork
         fields = ("id", "name", "frequency", "bandwidth", "spreading_factor", "coding_rate")
 
-    def search(self, queryset, name, value):
+    def search(self, queryset: QuerySet[MeshNetwork], name: str, value: str) -> QuerySet[MeshNetwork]:
         return queryset.filter(Q(name__icontains=value) | Q(description__icontains=value))
 
 
@@ -64,7 +71,7 @@ class MeshNodeFilterSet(TenancyFilterSet, NetBoxModelFilterSet):
             "home_region",
         )
 
-    def search(self, queryset, name, value):
+    def search(self, queryset: QuerySet[MeshNode], name: str, value: str) -> QuerySet[MeshNode]:
         return queryset.filter(
             Q(name__icontains=value)
             | Q(public_key__icontains=value)
@@ -83,7 +90,7 @@ class MeshNodeACLEntryFilterSet(NetBoxModelFilterSet):
         model = MeshNodeACLEntry
         fields = ("id", "subject_public_key")
 
-    def search(self, queryset, name, value):
+    def search(self, queryset: QuerySet[MeshNodeACLEntry], name: str, value: str) -> QuerySet[MeshNodeACLEntry]:
         return queryset.filter(Q(subject_public_key__icontains=value) | Q(node__name__icontains=value))
 
 
@@ -99,5 +106,5 @@ class MeshLinkFilterSet(NetBoxModelFilterSet):
         model = MeshLink
         fields = ("id", "snr", "rssi", "hops")
 
-    def search(self, queryset, name, value):
+    def search(self, queryset: QuerySet[MeshLink], name: str, value: str) -> QuerySet[MeshLink]:
         return queryset.filter(Q(a__name__icontains=value) | Q(b__name__icontains=value))

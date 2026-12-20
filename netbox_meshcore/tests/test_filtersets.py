@@ -20,7 +20,7 @@ from netbox_meshcore.filtersets import (
 from netbox_meshcore.models import MeshLink, MeshNetwork, MeshNode, MeshNodeACLEntry
 
 
-def _network(name, region=MeshRegionChoices.EU_868):
+def _network(name: str, region: str = MeshRegionChoices.EU_868) -> MeshNetwork:
     return MeshNetwork.objects.create(
         name=name,
         region=region,
@@ -31,7 +31,7 @@ def _network(name, region=MeshRegionChoices.EU_868):
     )
 
 
-def _node(net, name, role=MeshNodeRoleChoices.CLIENT):
+def _node(net: MeshNetwork, name: str, role: str = MeshNodeRoleChoices.CLIENT) -> MeshNode:
     return MeshNode.objects.create(name=name, role=role, public_key=f"pk-{name}", mesh_network=net, tx_power=17)
 
 
@@ -39,20 +39,20 @@ class MeshNetworkFilterSetTest(TestCase):
     queryset = MeshNetwork.objects.all()
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.eu = _network("eu-net", MeshRegionChoices.EU_868)
         cls.us = _network("us-net", MeshRegionChoices.US_915)
 
-    def test_region(self):
+    def test_region(self) -> None:
         self.assertEqual(MeshNetworkFilterSet({"region": [MeshRegionChoices.US_915]}, self.queryset).qs.count(), 1)
 
-    def test_search(self):
+    def test_search(self) -> None:
         self.assertEqual(MeshNetworkFilterSet({"q": "eu-net"}, self.queryset).qs.count(), 1)
 
 
 class MeshNodeFilterSetTest(TestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.eu = _network("n-eu", MeshRegionChoices.EU_868)
         cls.us = _network("n-us", MeshRegionChoices.US_915)
         cls.operator = Tenant.objects.create(name="Operator", slug="operator")
@@ -63,39 +63,39 @@ class MeshNodeFilterSetTest(TestCase):
         MeshNode.objects.filter(pk=cls.c1.pk).update(tenant=cls.operator)
         MeshNode.objects.filter(pk__in=[cls.c2.pk, cls.c3.pk]).update(tenant=cls.customer)
 
-    def test_role(self):
+    def test_role(self) -> None:
         qs = MeshNode.objects.all()
         self.assertEqual(MeshNodeFilterSet({"role": [MeshNodeRoleChoices.CLIENT]}, qs).qs.count(), 2)
 
-    def test_mesh_network_id_scope(self):
+    def test_mesh_network_id_scope(self) -> None:
         qs = MeshNode.objects.all()
         self.assertEqual(MeshNodeFilterSet({"mesh_network_id": [self.eu.pk]}, qs).qs.count(), 2)
 
-    def test_region_through_network(self):
+    def test_region_through_network(self) -> None:
         qs = MeshNode.objects.all()
         self.assertEqual(MeshNodeFilterSet({"region": [MeshRegionChoices.US_915]}, qs).qs.count(), 1)
 
-    def test_public_key_search(self):
+    def test_public_key_search(self) -> None:
         qs = MeshNode.objects.all()
         self.assertEqual(MeshNodeFilterSet({"q": "pk-client-b"}, qs).qs.count(), 1)
 
-    def test_loop_detect_filter(self):
+    def test_loop_detect_filter(self) -> None:
         MeshNode.objects.filter(pk=self.c1.pk).update(loop_detect=MeshLoopDetectChoices.STRICT)
         qs = MeshNode.objects.all()
         self.assertEqual(MeshNodeFilterSet({"loop_detect": [MeshLoopDetectChoices.STRICT]}, qs).qs.count(), 1)
 
-    def test_tenant_id_scope(self):
+    def test_tenant_id_scope(self) -> None:
         qs = MeshNode.objects.all()
         self.assertEqual(MeshNodeFilterSet({"tenant_id": [self.customer.pk]}, qs).qs.count(), 2)
 
-    def test_tenant_slug_filter(self):
+    def test_tenant_slug_filter(self) -> None:
         qs = MeshNode.objects.all()
         self.assertEqual(MeshNodeFilterSet({"tenant": [self.operator.slug]}, qs).qs.count(), 1)
 
 
 class MeshNodeACLEntryFilterSetTest(TestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.net = _network("acl-net")
         cls.n1 = _node(cls.net, "acl-n1", role=MeshNodeRoleChoices.REPEATER)
         cls.n2 = _node(cls.net, "acl-n2", role=MeshNodeRoleChoices.REPEATER)
@@ -109,26 +109,26 @@ class MeshNodeACLEntryFilterSetTest(TestCase):
             node=cls.n2, subject_public_key="gamma-key", permission=MeshACLPermChoices.READ_ONLY
         )
 
-    def test_node_id_scope(self):
+    def test_node_id_scope(self) -> None:
         qs = MeshNodeACLEntry.objects.all()
         self.assertEqual(MeshNodeACLEntryFilterSet({"node_id": [self.n1.pk]}, qs).qs.count(), 2)
 
-    def test_permission_filter(self):
+    def test_permission_filter(self) -> None:
         qs = MeshNodeACLEntry.objects.all()
         self.assertEqual(MeshNodeACLEntryFilterSet({"permission": [MeshACLPermChoices.READ_ONLY]}, qs).qs.count(), 2)
 
-    def test_subject_public_key_filter(self):
+    def test_subject_public_key_filter(self) -> None:
         qs = MeshNodeACLEntry.objects.all()
         self.assertEqual(MeshNodeACLEntryFilterSet({"subject_public_key": ["alpha-key"]}, qs).qs.count(), 1)
 
-    def test_search(self):
+    def test_search(self) -> None:
         qs = MeshNodeACLEntry.objects.all()
         self.assertEqual(MeshNodeACLEntryFilterSet({"q": "gamma"}, qs).qs.count(), 1)
 
 
 class MeshLinkFilterSetTest(TestCase):
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         cls.net = _network("l-net")
         cls.a = _node(cls.net, "la")
         cls.b = _node(cls.net, "lb")
@@ -136,14 +136,14 @@ class MeshLinkFilterSetTest(TestCase):
         MeshLink.objects.create(a=cls.a, b=cls.b, snr="7.50")
         MeshLink.objects.create(a=cls.a, b=cls.c, snr="3.00")
 
-    def test_a_id_scope(self):
+    def test_a_id_scope(self) -> None:
         qs = MeshLink.objects.all()
         self.assertEqual(MeshLinkFilterSet({"a_id": [self.a.pk]}, qs).qs.count(), 2)
 
-    def test_b_id_scope(self):
+    def test_b_id_scope(self) -> None:
         qs = MeshLink.objects.all()
         self.assertEqual(MeshLinkFilterSet({"b_id": [self.c.pk]}, qs).qs.count(), 1)
 
-    def test_search(self):
+    def test_search(self) -> None:
         qs = MeshLink.objects.all()
         self.assertEqual(MeshLinkFilterSet({"q": "lc"}, qs).qs.count(), 1)

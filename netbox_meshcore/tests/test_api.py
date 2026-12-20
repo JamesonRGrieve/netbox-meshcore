@@ -29,13 +29,13 @@ class _CRUD(
     view_namespace = "plugins-api:netbox_meshcore"
 
     @classmethod
-    def setUpClass(cls):
+    def setUpClass(cls) -> None:
         if cls is _CRUD:
             raise unittest.SkipTest("abstract API test base")
         super().setUpClass()
 
 
-def _network(name, region=MeshRegionChoices.EU_868):
+def _network(name: str, region: str = MeshRegionChoices.EU_868) -> MeshNetwork:
     return MeshNetwork.objects.create(
         name=name,
         region=region,
@@ -46,7 +46,7 @@ def _network(name, region=MeshRegionChoices.EU_868):
     )
 
 
-def _node(net, name, role=MeshNodeRoleChoices.CLIENT):
+def _node(net: MeshNetwork, name: str, role: str = MeshNodeRoleChoices.CLIENT) -> MeshNode:
     return MeshNode.objects.create(name=name, role=role, public_key=f"pk-{name}", mesh_network=net, tx_power=17)
 
 
@@ -56,7 +56,7 @@ class MeshNetworkAPITest(_CRUD):
     bulk_update_data: ClassVar[Any] = {"description": "updated"}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         for i in range(3):
             _network(f"exist-{i}")
         cls.create_data = [
@@ -93,7 +93,7 @@ class MeshNodeAPITest(_CRUD):
     bulk_update_data: ClassVar[Any] = {"tx_power": 20}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         net = _network("node-net")
         cls.tenant = Tenant.objects.create(name="Michael Clapham", slug="michael-clapham")
         for i in range(3):
@@ -136,7 +136,7 @@ class MeshNodeAPITest(_CRUD):
             },
         ]
 
-    def test_tenant_create_patch_and_nested_response(self):
+    def test_tenant_create_patch_and_nested_response(self) -> None:
         net = MeshNetwork.objects.get(name="node-net")
         node = _node(net, "tenant-me", role=MeshNodeRoleChoices.CLIENT)
         self.add_permissions("netbox_meshcore.view_meshnode", "netbox_meshcore.change_meshnode")
@@ -149,7 +149,7 @@ class MeshNodeAPITest(_CRUD):
         self.assertEqual(response.data["tenant"]["id"], self.tenant.pk)
         self.assertEqual(response.data["tenant"]["slug"], self.tenant.slug)
 
-    def test_patch_new_config_fields(self):
+    def test_patch_new_config_fields(self) -> None:
         node = _node(MeshNetwork.objects.get(name="node-net"), "patch-me", role=MeshNodeRoleChoices.REPEATER)
         self.add_permissions("netbox_meshcore.change_meshnode")
         url = self._get_detail_url(node)
@@ -178,7 +178,7 @@ class MeshNodeACLEntryAPITest(_CRUD):
     bulk_update_data: ClassVar[Any] = {"permission": MeshACLPermChoices.ADMIN}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         net = _network("acl-net")
         node = _node(net, "acl-node", role=MeshNodeRoleChoices.REPEATER)
         for i in range(3):
@@ -198,7 +198,7 @@ class MeshLinkAPITest(_CRUD):
     bulk_update_data: ClassVar[Any] = {"hops": 2}
 
     @classmethod
-    def setUpTestData(cls):
+    def setUpTestData(cls) -> None:
         net = _network("link-net")
         # nodes: e0..e5 back existing links, n0..n5 back the create rows
         existing = [_node(net, f"e{i}") for i in range(6)]
