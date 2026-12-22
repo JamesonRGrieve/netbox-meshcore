@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 # netbox-meshcore
 
-A NetBox 4.6 plugin: the **native source of truth for a MeshCore LoRa mesh**
+A NetBox 4.6 and 4.7 plugin: the **native source of truth for a MeshCore LoRa mesh**
 ([MeshCore](https://github.com/ripplebiz/MeshCore)) — its shared radio plan, its nodes (including
 the reachable machine + serial device that hosts each companion gateway), the per-node admin/guest
 credentials (as OpenBao path references), and optionally the observed mesh link graph.
@@ -19,7 +19,7 @@ It is what the `tofu-meshcore` provider reads to reach and drive remote node man
 
 This plugin FKs only core NetBox (`dcim.Device` / `virtualization.VirtualMachine`). It declares no
 `required_plugins` and its migration depends only on core initial migrations — drop it into any
-NetBox 4.6 without another plugin present.
+NetBox 4.6 or 4.7 without another plugin present.
 
 ## Model
 
