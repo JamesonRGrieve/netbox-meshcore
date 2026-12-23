@@ -7,6 +7,7 @@ from django.urls import path
 from netbox.views.generic import ObjectChangeLogView, ObjectJournalView
 
 from . import models, views
+from .bulk import bulk_for_lists
 
 if TYPE_CHECKING:
     from django.db.models import Model
@@ -83,3 +84,4 @@ urlpatterns: list[URLPattern] = [
         views.MeshLinkBulkDeleteView,
     ),
 ]
+urlpatterns += bulk_for_lists(urlpatterns)
