@@ -117,4 +117,4 @@ class MeshLinkTable(NetBoxTable):
     class Meta(NetBoxTable.Meta):
         model: type[Model] = MeshLink
         fields: Sequence[str] = ("pk", "id", "a", "b", "snr", "rssi", "hops", "tags", "created", "last_updated")
-        default_columns: Sequence[str] = ("a", "b", "snr", "rssi", "hops")
+        default_columns: Sequence[str] = ("id", "a", "b", "snr", "rssi", "hops")
